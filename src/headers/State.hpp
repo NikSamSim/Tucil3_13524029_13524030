@@ -10,11 +10,12 @@ struct State {
     
     int g_cost;
     int h_cost;
+    int real_cost;
     
     std::string path;
 
-    State(int _x, int _y, int _next_number, int _g, int _h, std::string _path)
-        : x(_x), y(_y), next_number(_next_number), g_cost(_g), h_cost(_h), path(_path) {}
+    State(int _x, int _y, int _next_number, int _g, int _h, int _real_cost, std::string _path)
+        : x(_x), y(_y), next_number(_next_number), g_cost(_g), h_cost(_h), real_cost(_real_cost), path(_path) {}
 
     int f_cost() const {
         return g_cost + h_cost;
