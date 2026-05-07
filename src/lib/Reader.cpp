@@ -20,6 +20,7 @@ Board& Reader::loadBoard() {
 
     // prep board
     Board* b = new Board();
+    b->max_target_number = -1;
 
     // Baca line pertama (row dan col)
     std::string line1;
@@ -47,6 +48,7 @@ Board& Reader::loadBoard() {
                 case '0': case '1': case '2': case '3': case '4':
                 case '5': case '6': case '7': case '8': case '9': {
                     int d = (int) line.at(i) - '0';
+                    if (d > b->max_target_number)  b->max_target_number = d;
                     break;
                 }
                 case 'O': {
