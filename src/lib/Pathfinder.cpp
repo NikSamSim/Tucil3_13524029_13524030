@@ -158,7 +158,9 @@ PathResult Pathfinder::solve(const Board& board, AlgoType type) {
     }
 
     auto end_time = std::chrono::high_resolution_clock::now();
-    result.time_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    
+    std::chrono::duration<double, std::milli> ms_double = end_time - start_time;
+    result.time_ms = ms_double.count();
 
     return result;
 }

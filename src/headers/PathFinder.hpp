@@ -12,7 +12,7 @@ struct PathResult {
     std::string path;
     int total_cost;
     int iterations;
-    long long time_ms;
+    double time_ms;
 };
 
 class Pathfinder {
