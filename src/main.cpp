@@ -4,7 +4,8 @@
 #include <fstream>
 #include "headers/Reader.hpp"
 #include "headers/PathFinder.hpp"
-
+#include "headers/BestFirstSearch.hpp"
+#include "headers/Heuristic.hpp"
 using namespace std;
 
 void simulate_and_get_states(const Board& b, const string& path, vector<pair<int, int>>& positions) {
@@ -80,13 +81,21 @@ int main() {
         cin >> heuristic_str;
     }
 
-    Pathfinder finder;
-    PathResult result = finder.solve(board, type);
+    Manhattan manhattan;
 
-    if (!result.success) {
-        cout << "Solusi tidak ditemukan!\n";
-        return 0;
+    Pathfinder* solver = nullptr;
+
+    if (algo_str == "UCS") {
+        solver = new UCS();
     }
+    else if (algo_str == "GBFS") {
+        solver = new GBFS(&manhattan);
+    }
+    else if (algo_str == "A*") {
+        solver = new AStar(&manhattan);
+    }
+
+    PathResult result = solver->solve(board);
 
     cout << "Solusi Yang Ditemukan : " << result.path << "\n";
     cout << "Cost dari Solusi : " << result.total_cost << "\n\n";

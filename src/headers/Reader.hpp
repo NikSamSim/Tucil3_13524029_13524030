@@ -4,6 +4,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <sstream>
+#include <cctype>
 class Reader {
     private:
         std::string filePath_;

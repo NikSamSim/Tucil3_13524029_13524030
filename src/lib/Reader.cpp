@@ -36,19 +36,28 @@ Board& Reader::loadBoard() {
     int countRow = 0;
     bool foundStart = false;
     bool foundGoal = false;
+    int countCol;
+
+
+    // siapin coords
+    b->number_coords.assign(10, {-1, -1});
+    
     while (std::getline(file, line) && countRow < b->rows) {
         // cek input-nya lengkap atau engga
         // std::cout << ("Line: "+ line + "\n");
-        if (line.size() != b->cols) {
-            throw std::runtime_error("File input tidak valid\nTerdapat kolom yang tidak lengkap");
-        }
+        countCol = 0;
 
         for (size_t i = 0; i < line.size(); i++) {
+            if (std::isspace(static_cast<unsigned char>(line.at(i)))) {
+                continue;
+            }
+            countCol++;
             switch (line.at(i)) {
                 case '0': case '1': case '2': case '3': case '4':
                 case '5': case '6': case '7': case '8': case '9': {
                     int d = (int) line.at(i) - '0';
                     if (d > b->max_target_number)  b->max_target_number = d;
+                    b->number_coords[d] = {i, countCol};
                     break;
                 }
                 case 'O': {
@@ -76,6 +85,9 @@ Board& Reader::loadBoard() {
                 default:
                     throw std::runtime_error("File input tidak valid\nTerdapat simbol tidak dikenali");
             }
+        }
+        if (countCol != b->cols) {
+            throw std::runtime_error("File input tidak valid\nTerdapat kolom yang tidak lengkap");
         }
         b->grid.push_back(line);
         countRow++;

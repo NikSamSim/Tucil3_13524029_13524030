@@ -4,8 +4,16 @@
 #include "State.hpp"
 #include <string>
 #include <vector>
-
-enum class AlgoType { UCS, GBFS, ASTAR };
+#include <queue>
+#include <chrono>
+#include <cmath>
+#include <climits>
+#include <iostream>
+enum class AlgoType {
+    ASTAR,
+    UCS,
+    GBFS
+};
 
 struct PathResult {
     bool success;
@@ -16,21 +24,12 @@ struct PathResult {
 };
 
 class Pathfinder {
-private:
-    // Simpan koordinat angka 0-9 untuk perhitungan heuristik
-    std::vector<std::pair<int, int>> number_coords;
+    protected:
+        // peluncuran satu arah
+        // true jika pergerakan valid, false jika game over
+        bool slide(const Board& board, const State& current, char dir, State& next_state);
 
-    // peluncuran satu arah
-    // true jika pergerakan valid, false jika game over
-    bool slide(const Board& board, const State& current, char dir, State& next_state);
-
-    // Fungsi Heuristik 
-    int calculate_heuristic(const Board& board, int x, int y, int next_number);
-
-public:
-    // Mempersiapkan koordinat sebelum pencarian dimulai
-    void initialize(const Board& board);
-
-    // Fungsi pencarian
-    PathResult solve(const Board& board, AlgoType type);
+    public:
+        virtual PathResult solve(const Board&) = 0;
+        virtual ~Pathfinder() = default;
 };
