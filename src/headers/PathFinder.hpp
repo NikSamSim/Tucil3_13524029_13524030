@@ -4,8 +4,16 @@
 #include "State.hpp"
 #include <string>
 #include <vector>
-
-enum class AlgoType { UCS, GBFS, ASTAR };
+#include <queue>
+#include <chrono>
+#include <cmath>
+#include <climits>
+#include <iostream>
+enum class AlgoType {
+    ASTAR,
+    UCS,
+    GBFS
+};
 
 struct PathResult {
     bool success;
@@ -21,13 +29,7 @@ class Pathfinder {
         // true jika pergerakan valid, false jika game over
         bool slide(const Board& board, const State& current, char dir, State& next_state);
 
-        // Fungsi Heuristik 
-        int calculate_heuristic(const Board& board, int x, int y, int next_number);
-
     public:
         virtual PathResult solve(const Board&) = 0;
-        ~Pathfinder() = default;
-
-        // Fungsi pencarian
-        PathResult solve(const Board& board, AlgoType type);
+        virtual ~Pathfinder() = default;
 };
