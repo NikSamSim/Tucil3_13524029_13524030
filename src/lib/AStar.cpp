@@ -29,7 +29,7 @@ PathResult AStar::solve(const Board& board) {
         pq.pop();
         result.iterations++;
 
-        if (current.x == board.goal_x && current.y == board.goal_y && current.next_number > board.max_target_number) {
+        if (foundSolution(board, current)) {
             result.success = true;
             result.path = current.path;
             result.total_cost = current.real_cost;

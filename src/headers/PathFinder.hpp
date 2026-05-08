@@ -28,7 +28,7 @@ class Pathfinder {
         // peluncuran satu arah
         // true jika pergerakan valid, false jika game over
         bool slide(const Board& board, const State& current, char dir, State& next_state);
-
+        bool foundSolution(const Board& board, const State& state);
     public:
         virtual PathResult solve(const Board&) = 0;
         virtual ~Pathfinder() = default;
