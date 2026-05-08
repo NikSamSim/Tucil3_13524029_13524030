@@ -37,6 +37,10 @@ Board& Reader::loadBoard() {
     bool foundStart = false;
     bool foundGoal = false;
     int countCol;
+
+
+    // siapin coords
+    b->number_coords.assign(10, {-1, -1});
     
     while (std::getline(file, line) && countRow < b->rows) {
         // cek input-nya lengkap atau engga
@@ -53,6 +57,7 @@ Board& Reader::loadBoard() {
                 case '5': case '6': case '7': case '8': case '9': {
                     int d = (int) line.at(i) - '0';
                     if (d > b->max_target_number)  b->max_target_number = d;
+                    b->number_coords[d] = {i, countCol};
                     break;
                 }
                 case 'O': {
