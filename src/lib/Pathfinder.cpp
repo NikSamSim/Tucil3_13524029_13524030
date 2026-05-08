@@ -56,3 +56,9 @@ bool Pathfinder::slide(const Board& board, const State& current, char dir, State
     next_state = State(cx, cy, cnum, c_gcost, 0, c_realcost, current.path + dir);
     return true;
 }
+
+bool Pathfinder::foundSolution(const Board& board, const State& state) {
+    return state.x == board.goal_x && state.y == board.goal_y
+            && state.next_number > board.max_target_number;
+
+}
