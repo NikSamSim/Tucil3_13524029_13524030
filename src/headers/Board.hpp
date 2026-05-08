@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <map>
 struct Board {
     int rows;
     int cols;
@@ -13,6 +14,9 @@ struct Board {
     int goal_x, goal_y;
     
     int max_target_number;
+
+    // Simpan koordinat angka 0-9 untuk perhitungan heuristik
+    std::vector<std::pair<int, int>> number_coords;
 
     // cuma buat bantu sementara sajah
     void printInfo() {

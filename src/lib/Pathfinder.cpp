@@ -6,23 +6,12 @@
 #include <climits>
 #include <iostream>
 
-void Pathfinder::initialize(const Board& board) {
-    number_coords.assign(10, {-1, -1});
-    for (int i = 0; i < board.rows; ++i) {
-        for (int j = 0; j < board.cols; ++j) {
-            char c = board.grid[i][j];
-            if (c >= '0' && c <= '9') {
-                number_coords[c - '0'] = {j, i};
-            }
-        }
-    }
-}
 
 int Pathfinder::calculate_heuristic(const Board& board, int x, int y, int next_number) {
     int target_x, target_y;
     if (next_number <= board.max_target_number) {
-        target_x = number_coords[next_number].first;
-        target_y = number_coords[next_number].second;
+        target_x = board.number_coords[next_number].first;
+        target_y = board.number_coords[next_number].second;
     } 
     else {
         target_x = board.goal_x;
@@ -89,7 +78,6 @@ bool Pathfinder::slide(const Board& board, const State& current, char dir, State
 }
 
 PathResult Pathfinder::solve(const Board& board, AlgoType type) {
-    initialize(board);
 
     auto start_time = std::chrono::high_resolution_clock::now();
     PathResult result = {false, "", 0, 0, 0};
