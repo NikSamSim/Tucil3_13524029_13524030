@@ -5,6 +5,21 @@
 #include <string>
 #include <vector>
 
+enum class SelectedAlgorithm {
+    None,
+    AStar,
+    UCS,
+    GBFS,
+    BFS
+};
+
+enum class SelectedHeuristic {
+    None,
+    Manhattan,
+    Euclidean,
+    Chebyshev
+};
+
 class GUI {
 private:
     // VARIABEL KANVAS VIRTUAL 16:9
@@ -17,6 +32,14 @@ private:
     Texture2D baseTexture; 
     Texture2D uploadButtonTexture;
     Texture2D loadButtonTexture;
+    Texture2D astarButtonTexture;
+    Texture2D ucsButtonTexture;
+    Texture2D gbfsButtonTexture;
+    Texture2D bfsButtonTexture;
+    Texture2D manhattanButtonTexture;
+    Texture2D euclideanButtonTexture;
+    Texture2D chebyshevButtonTexture;
+    Texture2D processButtonTexture;
     std::map<char, Texture2D> textures; 
     
     // ANIMASI
@@ -31,6 +54,11 @@ private:
     std::string gridInput = "";
     std::string costInput = "";
     std::string errorMessage = "";
+    std::string solutionText = "";
+    std::string solutionCostText = "";
+    std::string solutionIterationsText = "";
+    std::string solutionTimeText = "";
+    std::string solutionPlaybackText = "";
     size_t rowsCursor = 0;
     size_t colsCursor = 0;
     size_t gridCursor = 0;
@@ -49,12 +77,23 @@ private:
     float gridScrollX = 0, gridScrollY = 0;
     float costScrollX = 0, costScrollY = 0;
 
+    SelectedAlgorithm selectedAlgorithm = SelectedAlgorithm::None;
+    SelectedHeuristic selectedHeuristic = SelectedHeuristic::None;
+
     Rectangle rowsRect = { 1198, 113, 78, 43 };
     Rectangle colsRect = { 1395, 113, 78, 43 };
     Rectangle gridRect = { 1105, 197, 365, 120 };
     Rectangle costRect = { 1105, 367, 365, 120 };
     Rectangle uploadButtonRect = { 1105, 495, 365, 67 };
     Rectangle loadButtonRect = { 1105, 560, 365, 67 };
+    Rectangle astarButtonRect = { 1530, 136, 158, 44 };
+    Rectangle ucsButtonRect = { 1725, 136, 158, 44 };
+    Rectangle gbfsButtonRect = { 1530, 195, 158, 44 };
+    Rectangle bfsButtonRect = { 1725, 195, 158, 44 };
+    Rectangle manhattanButtonRect = { 1584, 320, 246, 50 };
+    Rectangle euclideanButtonRect = { 1584, 390, 246, 50 };
+    Rectangle chebyshevButtonRect = { 1584, 460, 246, 50 };
+    Rectangle processButtonRect = { 1542, 550, 330, 96 };
 
     std::vector<std::string> splitLines(const std::string& text) const;
     std::string* inputForField(int field);
@@ -69,6 +108,11 @@ private:
     float measureMaxLineWidth(const std::string& text, int fontSize) const;
     float getMaxScrollX(Rectangle rect, const std::string& text, int fontSize, bool multiline) const;
     float getMaxScrollY(Rectangle rect, const std::string& text, int fontSize) const;
+    bool isBoardLoaded(const Board& board) const;
+    bool heuristicButtonsEnabled(const Board& board) const;
+    bool processButtonEnabled(const Board& board) const;
+    bool isAlgorithmSelected(SelectedAlgorithm algorithm) const;
+    bool isHeuristicSelected(SelectedHeuristic heuristic) const;
     void clampScroll(Rectangle rect, const std::string& text, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
     void keepCaretVisible(Rectangle rect, const std::string& text, size_t cursor, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
     size_t getCursorFromPoint(Rectangle rect, const std::string& text, int fontSize, bool multiline, float scrollX, float scrollY, Vector2 point) const;
@@ -76,11 +120,14 @@ private:
     void drawScrollbars(Rectangle rect, const std::string& text, int fontSize, bool active, bool multiline, float scrollX, float scrollY);
     void drawInputBox(Rectangle rect, const std::string& text, const char* placeholder, bool active, bool multiline, float& scrollX, float& scrollY, size_t cursor);
     void drawButton(Texture2D texture, Rectangle rect, bool hovered);
+    void drawSelectableButton(Texture2D texture, Rectangle rect, bool hovered, bool enabled, bool selected);
     void drawErrorMessage();
+    void drawSolutionResult();
     void appendTextToActiveField(const std::string& text);
     void setManualInput(int rows, int cols, const std::string& gridText, const std::string& costText);
     bool tryParseManualInput(Board& board);
     void handleUploadTextFile();
+    void runSelectedAlgorithm(const Board& board);
 
 public:
     GUI();

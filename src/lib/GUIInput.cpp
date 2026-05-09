@@ -1,9 +1,12 @@
 #include "../headers/GUI.hpp"
+#include "../headers/BestFirstSearch.hpp"
 #include "../headers/FileDialog.hpp"
+#include "../headers/Heuristic.hpp"
 #include "../headers/Reader.hpp"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 std::vector<std::string> GUI::splitLines(const std::string& text) const {
@@ -109,6 +112,36 @@ float GUI::getMaxScrollY(Rectangle rect, const std::string& text, int fontSize) 
     const float lineHeight = fontSize + 7.0f;
     Rectangle viewport = getTextViewport(rect, true);
     return std::max(0.0f, splitLines(text).size() * lineHeight - viewport.height);
+}
+
+bool GUI::isBoardLoaded(const Board& board) const {
+    return board.rows > 0 && board.cols > 0 && !board.grid.empty() && !board.costs.empty();
+}
+
+bool GUI::heuristicButtonsEnabled(const Board& board) const {
+    return isBoardLoaded(board) &&
+           selectedAlgorithm != SelectedAlgorithm::UCS &&
+           selectedAlgorithm != SelectedAlgorithm::BFS;
+}
+
+bool GUI::processButtonEnabled(const Board& board) const {
+    if (!isBoardLoaded(board) || selectedAlgorithm == SelectedAlgorithm::None || selectedAlgorithm == SelectedAlgorithm::BFS) {
+        return false;
+    }
+
+    if (selectedAlgorithm == SelectedAlgorithm::UCS) {
+        return true;
+    }
+
+    return selectedHeuristic != SelectedHeuristic::None;
+}
+
+bool GUI::isAlgorithmSelected(SelectedAlgorithm algorithm) const {
+    return selectedAlgorithm == algorithm;
+}
+
+bool GUI::isHeuristicSelected(SelectedHeuristic heuristic) const {
+    return selectedHeuristic == heuristic;
 }
 
 Rectangle GUI::getHorizontalThumb(Rectangle rect, const std::string& text, int fontSize, bool multiline, float scrollX) const {
@@ -358,6 +391,41 @@ void GUI::drawButton(Texture2D texture, Rectangle rect, bool hovered) {
     );
 }
 
+void GUI::drawSelectableButton(Texture2D texture, Rectangle rect, bool hovered, bool enabled, bool selected) {
+    Color tint = WHITE;
+    if (!enabled) {
+        tint = Color{ 170, 194, 205, 255 };
+    } else if (selected) {
+        tint = Color{ 255, 218, 120, 255 };
+    } else if (hovered) {
+        tint = Color{ 235, 248, 255, 255 };
+    }
+
+    DrawTexturePro(
+        texture,
+        { 0, 0, (float)texture.width, (float)texture.height },
+        rect,
+        { 0, 0 },
+        0.0f,
+        tint
+    );
+
+    if (!enabled) {
+        DrawTexturePro(
+            texture,
+            { 0, 0, (float)texture.width, (float)texture.height },
+            rect,
+            { 0, 0 },
+            0.0f,
+            Color{ 218, 240, 248, 58 }
+        );
+    }
+
+    if (selected) {
+        DrawRectangleLinesEx({ rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8 }, 3.0f, Color{ 255, 177, 45, 255 });
+    }
+}
+
 void GUI::drawErrorMessage() {
     if (errorMessage.empty()) {
         return;
@@ -370,6 +438,27 @@ void GUI::drawErrorMessage() {
 
     for (size_t i = 0; i < lines.size() && i < 3; i++) {
         DrawText(lines[i].c_str(), loadButtonRect.x, y + (i * (fontSize + 3)), fontSize, errorColor);
+    }
+}
+
+void GUI::drawSolutionResult() {
+    const Color resultColor = { 222, 240, 248, 255 };
+    const int fontSize = 25;
+
+    if (!solutionText.empty()) {
+        DrawText(solutionText.c_str(), 1268, 905, fontSize, resultColor);
+    }
+    if (!solutionCostText.empty()) {
+        DrawText(solutionCostText.c_str(), 1210, 975, fontSize, resultColor);
+    }
+    if (!solutionIterationsText.empty()) {
+        DrawText(solutionIterationsText.c_str(), 1385, 1038, fontSize, resultColor);
+    }
+    if (!solutionTimeText.empty()) {
+        DrawText(solutionTimeText.c_str(), 1640, 1038, fontSize, resultColor);
+    }
+    if (!solutionPlaybackText.empty()) {
+        DrawText(solutionPlaybackText.c_str(), 1625, 905, fontSize, resultColor);
     }
 }
 
@@ -396,10 +485,22 @@ bool GUI::tryParseManualInput(Board& board) {
         Board parsedBoard = Reader::loadBoardFromText(inputText);
         board = parsedBoard;
         errorMessage.clear();
+        solutionText.clear();
+        solutionCostText.clear();
+        solutionIterationsText.clear();
+        solutionTimeText.clear();
+        solutionPlaybackText.clear();
         return true;
     } catch (const std::exception& e) {
         board = Board{};
         errorMessage = e.what();
+        selectedAlgorithm = SelectedAlgorithm::None;
+        selectedHeuristic = SelectedHeuristic::None;
+        solutionText.clear();
+        solutionCostText.clear();
+        solutionIterationsText.clear();
+        solutionTimeText.clear();
+        solutionPlaybackText.clear();
         return false;
     }
 }
@@ -448,6 +549,49 @@ void GUI::handleUploadTextFile() {
     } catch (const std::exception& e) {
         errorMessage = e.what();
     }
+}
+
+void GUI::runSelectedAlgorithm(const Board& board) {
+    if (!processButtonEnabled(board)) {
+        return;
+    }
+
+    PathResult result{ false, "", 0, 0, 0.0 };
+
+    Manhattan manhattan;
+    Euclidean euclidean;
+    Chebyshev chebyshev;
+    const Heuristic* heuristic = nullptr;
+
+    if (selectedHeuristic == SelectedHeuristic::Manhattan) {
+        heuristic = &manhattan;
+    } else if (selectedHeuristic == SelectedHeuristic::Euclidean) {
+        heuristic = &euclidean;
+    } else if (selectedHeuristic == SelectedHeuristic::Chebyshev) {
+        heuristic = &chebyshev;
+    }
+
+    if (selectedAlgorithm == SelectedAlgorithm::AStar) {
+        AStar solver(heuristic);
+        result = solver.solve(board);
+    } else if (selectedAlgorithm == SelectedAlgorithm::GBFS) {
+        GBFS solver(heuristic);
+        result = solver.solve(board);
+    } else if (selectedAlgorithm == SelectedAlgorithm::UCS) {
+        UCS solver;
+        result = solver.solve(board);
+    } else {
+        return;
+    }
+
+    std::ostringstream timeStream;
+    timeStream << std::fixed << std::setprecision(3) << result.time_ms;
+
+    solutionText = result.success ? (result.path.empty() ? "Sudah di tujuan" : result.path) : "Tidak ditemukan";
+    solutionCostText = result.success ? std::to_string(result.total_cost) : "-";
+    solutionIterationsText = std::to_string(result.iterations);
+    solutionTimeText = timeStream.str();
+    solutionPlaybackText = result.success ? std::to_string(result.path.size()) : "-";
 }
 
 void GUI::appendTextToActiveField(const std::string& text) {
@@ -514,6 +658,14 @@ void GUI::handleInputs(Board& board) {
     }
     bool hoveredUploadButton = CheckCollisionPointRec(virtualMouse, uploadButtonRect);
     bool hoveredLoadButton = CheckCollisionPointRec(virtualMouse, loadButtonRect);
+    bool hoveredAStarButton = CheckCollisionPointRec(virtualMouse, astarButtonRect);
+    bool hoveredUCSButton = CheckCollisionPointRec(virtualMouse, ucsButtonRect);
+    bool hoveredGBFSButton = CheckCollisionPointRec(virtualMouse, gbfsButtonRect);
+    bool hoveredBFSButton = CheckCollisionPointRec(virtualMouse, bfsButtonRect);
+    bool hoveredManhattanButton = CheckCollisionPointRec(virtualMouse, manhattanButtonRect);
+    bool hoveredEuclideanButton = CheckCollisionPointRec(virtualMouse, euclideanButtonRect);
+    bool hoveredChebyshevButton = CheckCollisionPointRec(virtualMouse, chebyshevButtonRect);
+    bool hoveredProcessButton = CheckCollisionPointRec(virtualMouse, processButtonRect);
 
     bool hoveringScrollbar = false;
     if (hoveredField > 0) {
@@ -546,6 +698,59 @@ void GUI::handleInputs(Board& board) {
             handleUploadTextFile();
         } else if (hoveredLoadButton) {
             tryParseManualInput(board);
+        } else if (isBoardLoaded(board) && hoveredAStarButton) {
+            selectedAlgorithm = SelectedAlgorithm::AStar;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (isBoardLoaded(board) && hoveredUCSButton) {
+            selectedAlgorithm = SelectedAlgorithm::UCS;
+            selectedHeuristic = SelectedHeuristic::None;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (isBoardLoaded(board) && hoveredGBFSButton) {
+            selectedAlgorithm = SelectedAlgorithm::GBFS;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (isBoardLoaded(board) && hoveredBFSButton) {
+            selectedAlgorithm = SelectedAlgorithm::BFS;
+            selectedHeuristic = SelectedHeuristic::None;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (heuristicButtonsEnabled(board) && hoveredManhattanButton) {
+            selectedHeuristic = SelectedHeuristic::Manhattan;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (heuristicButtonsEnabled(board) && hoveredEuclideanButton) {
+            selectedHeuristic = SelectedHeuristic::Euclidean;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (heuristicButtonsEnabled(board) && hoveredChebyshevButton) {
+            selectedHeuristic = SelectedHeuristic::Chebyshev;
+            solutionText.clear();
+            solutionCostText.clear();
+            solutionIterationsText.clear();
+            solutionTimeText.clear();
+            solutionPlaybackText.clear();
+        } else if (processButtonEnabled(board) && hoveredProcessButton) {
+            runSelectedAlgorithm(board);
         } else if (hoveredField > 0) {
             activeField = hoveredField;
             std::string* clickedInput = inputForField(activeField);

@@ -12,7 +12,7 @@ else
 	RM = rm -f
 endif
 
-SOURCES = src/main.cpp src/lib/Reader.cpp src/lib/GUI.cpp src/lib/GUIInput.cpp src/lib/FileDialog.cpp
+SOURCES = src/main.cpp src/lib/Reader.cpp src/lib/Pathfinder.cpp src/lib/AStar.cpp src/lib/UCS.cpp src/lib/GBFS.cpp src/lib/GUI.cpp src/lib/GUIInput.cpp src/lib/FileDialog.cpp
 
 # Target utama
 all: compile run

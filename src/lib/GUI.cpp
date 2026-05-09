@@ -13,6 +13,14 @@ GUI::~GUI() {
     UnloadTexture(backTexture);
     UnloadTexture(uploadButtonTexture);
     UnloadTexture(loadButtonTexture);
+    UnloadTexture(astarButtonTexture);
+    UnloadTexture(ucsButtonTexture);
+    UnloadTexture(gbfsButtonTexture);
+    UnloadTexture(bfsButtonTexture);
+    UnloadTexture(manhattanButtonTexture);
+    UnloadTexture(euclideanButtonTexture);
+    UnloadTexture(chebyshevButtonTexture);
+    UnloadTexture(processButtonTexture);
     for (auto const& [key, texture] : textures) {
         UnloadTexture(texture);
     }
@@ -36,6 +44,14 @@ void GUI::loadAssets() {
     backTexture = LoadTexture("assets/back.jpg");
     uploadButtonTexture = LoadTexture("assets/button/unggah_txt.png");
     loadButtonTexture = LoadTexture("assets/button/muat_masukan.png");
+    astarButtonTexture = LoadTexture("assets/button/astar.png");
+    ucsButtonTexture = LoadTexture("assets/button/ucs.png");
+    gbfsButtonTexture = LoadTexture("assets/button/gbfs.png");
+    bfsButtonTexture = LoadTexture("assets/button/bfs.png");
+    manhattanButtonTexture = LoadTexture("assets/button/manhattan.png");
+    euclideanButtonTexture = LoadTexture("assets/button/uclidean.png");
+    chebyshevButtonTexture = LoadTexture("assets/button/chebyshef.png");
+    processButtonTexture = LoadTexture("assets/button/proses.png");
     
     textures['X'] = LoadTexture("assets/batu.png");
     textures['Z'] = LoadTexture("assets/aktor_normal.png");
@@ -82,7 +98,20 @@ void GUI::drawBoard(Board& board) {
     };
     drawButton(uploadButtonTexture, uploadButtonRect, CheckCollisionPointRec(virtualMouse, uploadButtonRect));
     drawButton(loadButtonTexture, loadButtonRect, CheckCollisionPointRec(virtualMouse, loadButtonRect));
+    bool boardLoaded = isBoardLoaded(board);
+    bool heuristicEnabled = heuristicButtonsEnabled(board);
+    bool processEnabled = processButtonEnabled(board);
+
+    drawSelectableButton(astarButtonTexture, astarButtonRect, CheckCollisionPointRec(virtualMouse, astarButtonRect), boardLoaded, isAlgorithmSelected(SelectedAlgorithm::AStar));
+    drawSelectableButton(ucsButtonTexture, ucsButtonRect, CheckCollisionPointRec(virtualMouse, ucsButtonRect), boardLoaded, isAlgorithmSelected(SelectedAlgorithm::UCS));
+    drawSelectableButton(gbfsButtonTexture, gbfsButtonRect, CheckCollisionPointRec(virtualMouse, gbfsButtonRect), boardLoaded, isAlgorithmSelected(SelectedAlgorithm::GBFS));
+    drawSelectableButton(bfsButtonTexture, bfsButtonRect, CheckCollisionPointRec(virtualMouse, bfsButtonRect), boardLoaded, isAlgorithmSelected(SelectedAlgorithm::BFS));
+    drawSelectableButton(manhattanButtonTexture, manhattanButtonRect, CheckCollisionPointRec(virtualMouse, manhattanButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Manhattan));
+    drawSelectableButton(euclideanButtonTexture, euclideanButtonRect, CheckCollisionPointRec(virtualMouse, euclideanButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Euclidean));
+    drawSelectableButton(chebyshevButtonTexture, chebyshevButtonRect, CheckCollisionPointRec(virtualMouse, chebyshevButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Chebyshev));
+    drawSelectableButton(processButtonTexture, processButtonRect, CheckCollisionPointRec(virtualMouse, processButtonRect), processEnabled, false);
     drawErrorMessage();
+    drawSolutionResult();
 
     if (board.rows > 0 && board.cols > 0 && !board.grid.empty()) {
         float boxX = 65.0f;       
