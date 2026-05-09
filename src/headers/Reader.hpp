@@ -13,4 +13,5 @@ class Reader {
         ~Reader() = default;
 
         Board& loadBoard();
+        Board loadGUIBoard();
 };
