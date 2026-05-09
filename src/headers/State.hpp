@@ -27,4 +27,18 @@ struct State {
         }
         return this->f_cost() > other.f_cost();
     }
+
+    // buat make unordered_set
+    bool operator==(const State& other) const {
+        return (this->x == other.x && this->y == other.y && this->next_number == other.next_number);
+    }
+};
+
+// buat make unordered_set
+struct StateHash {
+    size_t operator()(const State& s) const {
+        return std::hash<int>()(s.x)
+             ^ (std::hash<int>()(s.y) << 1)
+             ^ (std::hash<int>()(s.next_number) << 2);
+    }
 };
