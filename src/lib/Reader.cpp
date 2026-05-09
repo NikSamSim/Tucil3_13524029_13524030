@@ -111,7 +111,7 @@ Board& Reader::loadBoard() {
             
             countInputCol++;
         }
-        if (countInputCol != b->cols) {
+        if (countInputCol != (size_t) b->cols) {
             throw std::runtime_error("File input tidak valid\nTerdapat kolom yang tidak lengkap");
         }
         b->costs.push_back(row);
@@ -123,4 +123,42 @@ Board& Reader::loadBoard() {
     
     file.close();
     return *b;
+}
+
+Board Reader::loadGUIBoard() {
+    std::ifstream file(filePath_);
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Tidak dapat membuka file: " + filePath_);
+    }
+
+    Board b; 
+    std::string line;
+    
+    std::getline(file, line);
+    std::stringstream line1stream(line);
+    line1stream >> b.rows >> b.cols;
+
+    int countRow = 0;
+    while (std::getline(file, line) && countRow < b.rows) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        std::string cleanedLine = "";
+        for (char c : line) {
+            if (!std::isspace(static_cast<unsigned char>(c))) {
+                cleanedLine += c;
+            }
+        }
+
+        if (cleanedLine.size() != (size_t)b.cols) {
+            throw std::runtime_error("File input tidak valid\nTerdapat kolom tidak lengkap pada baris " + std::to_string(countRow + 1));
+        }
+
+        b.grid.push_back(cleanedLine);
+        countRow++;
+    }
+
+    file.close();
+    return b;
 }
