@@ -5,10 +5,9 @@ int main() {
     try {
         Board board{};
 
-        int ukuranKotak = 64; 
-        GUI gui(ukuranKotak);
+        GUI gui;
         
-        gui.init(0, 0);
+        gui.init();
         gui.loadAssets();
 
         while (!gui.windowShouldClose()) {

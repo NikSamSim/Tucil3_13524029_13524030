@@ -3,13 +3,10 @@
 #include <raylib.h>
 #include <map>
 #include <string>
-#include <algorithm>
 #include <vector>
 
 class GUI {
 private:
-    int tileSize;
-
     // VARIABEL KANVAS VIRTUAL 16:9
     const float VIRTUAL_WIDTH = 1920.0f;
     const float VIRTUAL_HEIGHT = 1080.0f;
@@ -18,25 +15,22 @@ private:
     // TEKSTUR
     Texture2D backTexture;
     Texture2D baseTexture; 
+    Texture2D uploadButtonTexture;
+    Texture2D loadButtonTexture;
     std::map<char, Texture2D> textures; 
     
     // ANIMASI
     Image animApi;         
     int animApiFrames;     
-    int currentApiFrame;   
-    int frameCounter;      
-    int frameDelay;        
 
     Image animPortal;         
     int animPortalFrames;     
-    int currentPortalFrame;   
-    int portalFrameCounter;      
-    int portalFrameDelay;
 
     std::string rowsInput = "";
     std::string colsInput = "";
     std::string gridInput = "";
     std::string costInput = "";
+    std::string errorMessage = "";
     size_t rowsCursor = 0;
     size_t colsCursor = 0;
     size_t gridCursor = 0;
@@ -59,6 +53,8 @@ private:
     Rectangle colsRect = { 1395, 113, 78, 43 };
     Rectangle gridRect = { 1105, 197, 365, 120 };
     Rectangle costRect = { 1105, 367, 365, 120 };
+    Rectangle uploadButtonRect = { 1105, 495, 365, 67 };
+    Rectangle loadButtonRect = { 1105, 560, 365, 67 };
 
     std::vector<std::string> splitLines(const std::string& text) const;
     std::string* inputForField(int field);
@@ -79,17 +75,22 @@ private:
     void moveCursorVertical(const std::string& text, size_t& cursor, int direction) const;
     void drawScrollbars(Rectangle rect, const std::string& text, int fontSize, bool active, bool multiline, float scrollX, float scrollY);
     void drawInputBox(Rectangle rect, const std::string& text, const char* placeholder, bool active, bool multiline, float& scrollX, float& scrollY, size_t cursor);
+    void drawButton(Texture2D texture, Rectangle rect, bool hovered);
+    void drawErrorMessage();
     void appendTextToActiveField(const std::string& text);
+    void setManualInput(int rows, int cols, const std::string& gridText, const std::string& costText);
+    bool tryParseManualInput(Board& board);
+    void handleUploadTextFile();
 
 public:
-    GUI(int tileSize);
+    GUI();
     ~GUI();
 
-    void init(int rows, int cols);
+    void init();
     void loadAssets();
-    void drawBoard(const Board& board);
+    void drawBoard(Board& board);
     bool windowShouldClose();
     void beginDrawing();
     void endDrawing();
-    void handleInputs();
+    void handleInputs(Board& board);
 };

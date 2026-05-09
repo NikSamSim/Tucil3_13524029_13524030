@@ -1,68 +1,8 @@
 #include "../headers/Reader.hpp"
-Reader::Reader(std::string filePath)
-    : filePath_(filePath) {}
 
-
-/* Input
-Line 1                 : row col
-Line 2 ... row + 1     : Keterangan board (grid)
-Line row + 2 ... habis : Cost
-
-Current implementation : mesti urutan line-nya sama si :V
-*/
-Board& Reader::loadBoard() {
-    // open file board-nya
-    std::ifstream file(filePath_);
-
-    if (!file.is_open()) {
-        throw std::runtime_error("Tidak dapat membuka file: " + filePath_);
-    }
-
-    std::stringstream buffer;
-    buffer << file.rdbuf();
-    loadedBoard_ = loadBoardFromText(buffer.str());
-
-    file.close();
-    return loadedBoard_;
-}
-
-Board Reader::loadGUIBoard() {
-    std::ifstream file(filePath_);
-
-    if (!file.is_open()) {
-        throw std::runtime_error("Tidak dapat membuka file: " + filePath_);
-    }
-
-    Board b; 
-    std::string line;
-    
-    std::getline(file, line);
-    std::stringstream line1stream(line);
-    line1stream >> b.rows >> b.cols;
-
-    int countRow = 0;
-    while (countRow < b.rows && std::getline(file, line)) {
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-        std::string cleanedLine = "";
-        for (char c : line) {
-            if (!std::isspace(static_cast<unsigned char>(c))) {
-                cleanedLine += c;
-            }
-        }
-
-        if (cleanedLine.size() != (size_t)b.cols) {
-            throw std::runtime_error("File input tidak valid\nTerdapat kolom tidak lengkap pada baris " + std::to_string(countRow + 1));
-        }
-
-        b.grid.push_back(cleanedLine);
-        countRow++;
-    }
-
-    file.close();
-    return b;
-}
+#include <cctype>
+#include <sstream>
+#include <stdexcept>
 
 Board Reader::loadBoardFromText(const std::string& text) {
     std::stringstream file(text);
@@ -84,10 +24,6 @@ Board Reader::loadBoardFromText(const std::string& text) {
         throw std::runtime_error("File input tidak valid\nUkuran papan tidak valid");
     }
 
-    // std::cout << ("Rows: " + std::to_string(b->rows));
-    // std::cout << ("Cols: " + std::to_string(b->cols));
-
-    // Baca keterangan
     std::string line;
     int countRow = 0;
     bool foundStart = false;
@@ -99,7 +35,6 @@ Board Reader::loadBoardFromText(const std::string& text) {
     b.number_coords.assign(10, {-1, -1});
     
     while (countRow < b.rows && std::getline(file, line)) {
-        // std::cout << ("Line: "+ line + "\n");
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -172,7 +107,6 @@ Board Reader::loadBoardFromText(const std::string& text) {
             line.pop_back();
         }
 
-        // std::cout << ("Line: "+ line + "\n");
         std::stringstream ss(line);
         std::string token;
         std::vector<int> row;
