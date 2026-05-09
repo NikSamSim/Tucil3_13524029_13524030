@@ -69,6 +69,8 @@ private:
     int scrollbarDragField = 0;
     bool scrollbarDragHorizontal = false;
     float scrollbarDragOffset = 0.0f;
+    int outputScrollbarDragField = 0;
+    float outputScrollbarDragOffset = 0.0f;
 
     float rowsScrollX = 0;
     float rowsScrollY = 0;
@@ -76,6 +78,11 @@ private:
     float colsScrollY = 0;
     float gridScrollX = 0, gridScrollY = 0;
     float costScrollX = 0, costScrollY = 0;
+    float solutionScrollX = 0;
+    float solutionCostScrollX = 0;
+    float solutionIterationsScrollX = 0;
+    float solutionTimeScrollX = 0;
+    float solutionPlaybackScrollX = 0;
 
     SelectedAlgorithm selectedAlgorithm = SelectedAlgorithm::None;
     SelectedHeuristic selectedHeuristic = SelectedHeuristic::None;
@@ -94,18 +101,32 @@ private:
     Rectangle euclideanButtonRect = { 1584, 390, 246, 50 };
     Rectangle chebyshevButtonRect = { 1584, 460, 246, 50 };
     Rectangle processButtonRect = { 1542, 550, 330, 96 };
+    Rectangle solutionOutputRect = { 1103, 801, 385, 38 };
+    Rectangle costOutputRect = { 1103, 873, 385, 38 };
+    Rectangle iterationsOutputRect = { 1103, 948, 385, 38 };
+    Rectangle timeOutputRect = { 1103, 1020, 385, 38 };
+    Rectangle playbackOutputRect = { 1518, 885, 380, 38 };
+
+    const int RESULT_FONT_SIZE = 20;
 
     std::vector<std::string> splitLines(const std::string& text) const;
     std::string* inputForField(int field);
     size_t* cursorForField(int field);
     Rectangle rectForField(int field) const;
+    const std::string* outputForField(int field) const;
+    float* outputScrollForField(int field);
+    Rectangle outputRectForField(int field) const;
     bool isMultilineField(int field) const;
     Rectangle getTextViewport(Rectangle rect, bool multiline) const;
     Rectangle getHorizontalScrollbar(Rectangle rect, bool multiline) const;
     Rectangle getVerticalScrollbar(Rectangle rect) const;
+    Rectangle getOutputTextViewport(Rectangle rect) const;
+    Rectangle getOutputHorizontalScrollbar(Rectangle rect) const;
+    Rectangle getOutputHorizontalThumb(Rectangle rect, const std::string& text, int fontSize, float scrollX) const;
     Rectangle getHorizontalThumb(Rectangle rect, const std::string& text, int fontSize, bool multiline, float scrollX) const;
     Rectangle getVerticalThumb(Rectangle rect, const std::string& text, int fontSize, float scrollY) const;
     float measureMaxLineWidth(const std::string& text, int fontSize) const;
+    float getOutputMaxScrollX(Rectangle rect, const std::string& text, int fontSize) const;
     float getMaxScrollX(Rectangle rect, const std::string& text, int fontSize, bool multiline) const;
     float getMaxScrollY(Rectangle rect, const std::string& text, int fontSize) const;
     bool isBoardLoaded(const Board& board) const;
@@ -119,6 +140,7 @@ private:
     void moveCursorVertical(const std::string& text, size_t& cursor, int direction) const;
     void drawScrollbars(Rectangle rect, const std::string& text, int fontSize, bool active, bool multiline, float scrollX, float scrollY);
     void drawInputBox(Rectangle rect, const std::string& text, const char* placeholder, bool active, bool multiline, float& scrollX, float& scrollY, size_t cursor);
+    void drawOutputBox(Rectangle rect, const std::string& text, float& scrollX);
     void drawButton(Texture2D texture, Rectangle rect, bool hovered);
     void drawSelectableButton(Texture2D texture, Rectangle rect, bool hovered, bool enabled, bool selected);
     void drawErrorMessage();

@@ -51,6 +51,33 @@ Rectangle GUI::rectForField(int field) const {
     return { 0, 0, 0, 0 };
 }
 
+const std::string* GUI::outputForField(int field) const {
+    if (field == 1) return &solutionText;
+    if (field == 2) return &solutionCostText;
+    if (field == 3) return &solutionIterationsText;
+    if (field == 4) return &solutionTimeText;
+    if (field == 5) return &solutionPlaybackText;
+    return nullptr;
+}
+
+float* GUI::outputScrollForField(int field) {
+    if (field == 1) return &solutionScrollX;
+    if (field == 2) return &solutionCostScrollX;
+    if (field == 3) return &solutionIterationsScrollX;
+    if (field == 4) return &solutionTimeScrollX;
+    if (field == 5) return &solutionPlaybackScrollX;
+    return nullptr;
+}
+
+Rectangle GUI::outputRectForField(int field) const {
+    if (field == 1) return solutionOutputRect;
+    if (field == 2) return costOutputRect;
+    if (field == 3) return iterationsOutputRect;
+    if (field == 4) return timeOutputRect;
+    if (field == 5) return playbackOutputRect;
+    return { 0, 0, 0, 0 };
+}
+
 bool GUI::isMultilineField(int field) const {
     return field == 3 || field == 4;
 }
@@ -95,12 +122,40 @@ Rectangle GUI::getVerticalScrollbar(Rectangle rect) const {
     };
 }
 
+Rectangle GUI::getOutputTextViewport(Rectangle rect) const {
+    const float sidePadding = 10.0f;
+    const float topPadding = 5.0f;
+    const float bottomReserve = 13.0f;
+    return {
+        rect.x + sidePadding,
+        rect.y + topPadding,
+        std::max(0.0f, rect.width - (sidePadding * 2.0f)),
+        std::max(0.0f, rect.height - topPadding - bottomReserve)
+    };
+}
+
+Rectangle GUI::getOutputHorizontalScrollbar(Rectangle rect) const {
+    const float margin = 7.0f;
+    const float thickness = 4.0f;
+    return {
+        rect.x + margin,
+        rect.y + rect.height - margin - thickness,
+        rect.width - (margin * 2.0f),
+        thickness
+    };
+}
+
 float GUI::measureMaxLineWidth(const std::string& text, int fontSize) const {
     float maxWidth = 0.0f;
     for (const std::string& line : splitLines(text)) {
         maxWidth = std::max(maxWidth, (float)MeasureText(line.c_str(), fontSize));
     }
     return maxWidth;
+}
+
+float GUI::getOutputMaxScrollX(Rectangle rect, const std::string& text, int fontSize) const {
+    Rectangle viewport = getOutputTextViewport(rect);
+    return std::max(0.0f, measureMaxLineWidth(text, fontSize) - viewport.width);
 }
 
 float GUI::getMaxScrollX(Rectangle rect, const std::string& text, int fontSize, bool multiline) const {
@@ -152,6 +207,19 @@ Rectangle GUI::getHorizontalThumb(Rectangle rect, const std::string& text, int f
     thumbWidth = std::clamp(thumbWidth, 18.0f, track.width);
 
     float maxScrollX = getMaxScrollX(rect, text, fontSize, multiline);
+    float travel = std::max(0.0f, track.width - thumbWidth);
+    float thumbX = track.x + ((maxScrollX > 0.0f) ? (scrollX / maxScrollX) * travel : 0.0f);
+    return { thumbX, track.y, thumbWidth, track.height };
+}
+
+Rectangle GUI::getOutputHorizontalThumb(Rectangle rect, const std::string& text, int fontSize, float scrollX) const {
+    Rectangle track = getOutputHorizontalScrollbar(rect);
+    Rectangle viewport = getOutputTextViewport(rect);
+    float contentWidth = std::max(viewport.width, measureMaxLineWidth(text, fontSize));
+    float thumbWidth = (contentWidth <= 0.0f) ? track.width : track.width * (viewport.width / contentWidth);
+    thumbWidth = std::clamp(thumbWidth, 18.0f, track.width);
+
+    float maxScrollX = getOutputMaxScrollX(rect, text, fontSize);
     float travel = std::max(0.0f, track.width - thumbWidth);
     float thumbX = track.x + ((maxScrollX > 0.0f) ? (scrollX / maxScrollX) * travel : 0.0f);
     return { thumbX, track.y, thumbWidth, track.height };
@@ -379,6 +447,36 @@ void GUI::drawInputBox(Rectangle rect, const std::string& text, const char* plac
     drawScrollbars(rect, text, fontSize, active, multiline, scrollX, scrollY);
 }
 
+void GUI::drawOutputBox(Rectangle rect, const std::string& text, float& scrollX) {
+    const Color boxFill = { 11, 28, 43, 220 };
+    const Color innerLine = { 193, 222, 238, 190 };
+    const Color outerLine = { 82, 118, 145, 230 };
+    const Color textColor = { 225, 236, 244, 255 };
+    const Color trackColor = { 48, 71, 90, 150 };
+    const Color disabledTrackColor = { 40, 58, 73, 100 };
+    const Color thumbColor = { 117, 151, 173, 210 };
+
+    scrollX = std::clamp(scrollX, 0.0f, getOutputMaxScrollX(rect, text, RESULT_FONT_SIZE));
+
+    DrawRectangleRec({ rect.x + 3, rect.y + 4, rect.width, rect.height }, Fade(BLACK, 0.35f));
+    DrawRectangleRec(rect, boxFill);
+    DrawRectangleLinesEx(rect, 2.0f, outerLine);
+    DrawRectangleLinesEx({ rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8 }, 1.0f, innerLine);
+
+    Rectangle viewport = getOutputTextViewport(rect);
+
+    BeginScissorMode((int)viewport.x, (int)viewport.y, (int)viewport.width, (int)viewport.height);
+    if (!text.empty()) {
+        DrawText(text.c_str(), viewport.x - scrollX, viewport.y, RESULT_FONT_SIZE, textColor);
+    }
+    EndScissorMode();
+
+    Rectangle hTrack = getOutputHorizontalScrollbar(rect);
+    bool hEnabled = getOutputMaxScrollX(rect, text, RESULT_FONT_SIZE) > 0.0f;
+    DrawRectangleRec(hTrack, hEnabled ? trackColor : disabledTrackColor);
+    DrawRectangleRec(getOutputHorizontalThumb(rect, text, RESULT_FONT_SIZE, scrollX), hEnabled ? thumbColor : Color{ 91, 116, 132, 140 });
+}
+
 void GUI::drawButton(Texture2D texture, Rectangle rect, bool hovered) {
     Color tint = hovered ? Color{ 235, 248, 255, 255 } : WHITE;
     DrawTexturePro(
@@ -442,24 +540,11 @@ void GUI::drawErrorMessage() {
 }
 
 void GUI::drawSolutionResult() {
-    const Color resultColor = { 222, 240, 248, 255 };
-    const int fontSize = 25;
-
-    if (!solutionText.empty()) {
-        DrawText(solutionText.c_str(), 1268, 905, fontSize, resultColor);
-    }
-    if (!solutionCostText.empty()) {
-        DrawText(solutionCostText.c_str(), 1210, 975, fontSize, resultColor);
-    }
-    if (!solutionIterationsText.empty()) {
-        DrawText(solutionIterationsText.c_str(), 1385, 1038, fontSize, resultColor);
-    }
-    if (!solutionTimeText.empty()) {
-        DrawText(solutionTimeText.c_str(), 1640, 1038, fontSize, resultColor);
-    }
-    if (!solutionPlaybackText.empty()) {
-        DrawText(solutionPlaybackText.c_str(), 1625, 905, fontSize, resultColor);
-    }
+    drawOutputBox(solutionOutputRect, solutionText, solutionScrollX);
+    drawOutputBox(costOutputRect, solutionCostText, solutionCostScrollX);
+    drawOutputBox(iterationsOutputRect, solutionIterationsText, solutionIterationsScrollX);
+    drawOutputBox(timeOutputRect, solutionTimeText, solutionTimeScrollX);
+    drawOutputBox(playbackOutputRect, solutionPlaybackText, solutionPlaybackScrollX);
 }
 
 void GUI::setManualInput(int rows, int cols, const std::string& gridText, const std::string& costText) {
@@ -592,6 +677,11 @@ void GUI::runSelectedAlgorithm(const Board& board) {
     solutionIterationsText = std::to_string(result.iterations);
     solutionTimeText = timeStream.str();
     solutionPlaybackText = result.success ? std::to_string(result.path.size()) : "-";
+    solutionScrollX = 0.0f;
+    solutionCostScrollX = 0.0f;
+    solutionIterationsScrollX = 0.0f;
+    solutionTimeScrollX = 0.0f;
+    solutionPlaybackScrollX = 0.0f;
 }
 
 void GUI::appendTextToActiveField(const std::string& text) {
@@ -656,6 +746,13 @@ void GUI::handleInputs(Board& board) {
             break;
         }
     }
+    int hoveredOutputField = 0;
+    for (int field = 1; field <= 5; field++) {
+        if (CheckCollisionPointRec(virtualMouse, outputRectForField(field))) {
+            hoveredOutputField = field;
+            break;
+        }
+    }
     bool hoveredUploadButton = CheckCollisionPointRec(virtualMouse, uploadButtonRect);
     bool hoveredLoadButton = CheckCollisionPointRec(virtualMouse, loadButtonRect);
     bool hoveredAStarButton = CheckCollisionPointRec(virtualMouse, astarButtonRect);
@@ -689,6 +786,8 @@ void GUI::handleInputs(Board& board) {
         scrollbarDragField = 0;
         scrollbarDragHorizontal = false;
         scrollbarDragOffset = 0.0f;
+        outputScrollbarDragField = 0;
+        outputScrollbarDragOffset = 0.0f;
     }
 
     if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -751,6 +850,21 @@ void GUI::handleInputs(Board& board) {
             solutionPlaybackText.clear();
         } else if (processButtonEnabled(board) && hoveredProcessButton) {
             runSelectedAlgorithm(board);
+        } else if (hoveredOutputField > 0) {
+            const std::string* outputText = outputForField(hoveredOutputField);
+            float* outputScrollX = outputScrollForField(hoveredOutputField);
+            Rectangle outputRect = outputRectForField(hoveredOutputField);
+
+            if (outputText != nullptr && outputScrollX != nullptr) {
+                Rectangle hTrack = getOutputHorizontalScrollbar(outputRect);
+                Rectangle hThumb = getOutputHorizontalThumb(outputRect, *outputText, RESULT_FONT_SIZE, *outputScrollX);
+                bool canScrollX = getOutputMaxScrollX(outputRect, *outputText, RESULT_FONT_SIZE) > 0.0f;
+
+                if (canScrollX && CheckCollisionPointRec(virtualMouse, hTrack)) {
+                    outputScrollbarDragField = hoveredOutputField;
+                    outputScrollbarDragOffset = CheckCollisionPointRec(virtualMouse, hThumb) ? virtualMouse.x - hThumb.x : hThumb.width / 2.0f;
+                }
+            }
         } else if (hoveredField > 0) {
             activeField = hoveredField;
             std::string* clickedInput = inputForField(activeField);
@@ -789,6 +903,21 @@ void GUI::handleInputs(Board& board) {
         }
     }
 
+    if (outputScrollbarDragField > 0 && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
+        const std::string* outputText = outputForField(outputScrollbarDragField);
+        float* outputScrollX = outputScrollForField(outputScrollbarDragField);
+        Rectangle outputRect = outputRectForField(outputScrollbarDragField);
+
+        if (outputText != nullptr && outputScrollX != nullptr) {
+            Rectangle track = getOutputHorizontalScrollbar(outputRect);
+            Rectangle thumb = getOutputHorizontalThumb(outputRect, *outputText, RESULT_FONT_SIZE, *outputScrollX);
+            float travel = std::max(1.0f, track.width - thumb.width);
+            float thumbX = std::clamp(virtualMouse.x - outputScrollbarDragOffset, track.x, track.x + travel);
+            *outputScrollX = ((thumbX - track.x) / travel) * getOutputMaxScrollX(outputRect, *outputText, RESULT_FONT_SIZE);
+            *outputScrollX = std::clamp(*outputScrollX, 0.0f, getOutputMaxScrollX(outputRect, *outputText, RESULT_FONT_SIZE));
+        }
+    }
+
     if (scrollbarDragField > 0 && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
         std::string* dragInput = inputForField(scrollbarDragField);
         bool multiline = isMultilineField(scrollbarDragField);
@@ -816,6 +945,18 @@ void GUI::handleInputs(Board& board) {
                 *dragScrollY = ((thumbY - track.y) / travel) * getMaxScrollY(dragRect, *dragInput, fontSize);
             }
             clampScroll(dragRect, *dragInput, fontSize, multiline, *dragScrollX, *dragScrollY);
+        }
+    }
+
+    float outputWheel = GetMouseWheelMove();
+    if (outputWheel != 0.0f && hoveredOutputField > 0) {
+        const std::string* outputText = outputForField(hoveredOutputField);
+        float* outputScrollX = outputScrollForField(hoveredOutputField);
+        Rectangle outputRect = outputRectForField(hoveredOutputField);
+
+        if (outputText != nullptr && outputScrollX != nullptr) {
+            *outputScrollX -= outputWheel * 42.0f;
+            *outputScrollX = std::clamp(*outputScrollX, 0.0f, getOutputMaxScrollX(outputRect, *outputText, RESULT_FONT_SIZE));
         }
     }
 
