@@ -158,6 +158,18 @@ void GUI::drawBoard(Board& board) {
                     DrawTexturePro(textures[tile], {0,0,(float)textures[tile].width, (float)textures[tile].height}, 
                                    destRect, {0,0}, 0.0f, WHITE);
                 }
+
+                if (tile != 'L' && tile != 'X' && i < board.costs.size() && j < board.costs[i].size()) {
+                    std::string costText = std::to_string(board.costs[i][j]);
+                    int fontSize = std::max(12, (int)(dynamicTileSize * 0.18f));
+                    float padding = std::max(4.0f, dynamicTileSize * 0.06f);
+                    int textWidth = MeasureText(costText.c_str(), fontSize);
+                    float textX = destRect.x + destRect.width - textWidth - padding;
+                    float textY = destRect.y + destRect.height - fontSize - padding;
+
+                    DrawText(costText.c_str(), (int)textX + 1, (int)textY + 1, fontSize, Fade(WHITE, 0.75f));
+                    DrawText(costText.c_str(), (int)textX, (int)textY, fontSize, BLACK);
+                }
             }
         }
     }
