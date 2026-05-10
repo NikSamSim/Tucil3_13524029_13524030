@@ -47,7 +47,7 @@ void GUI::init() {
 
 void GUI::loadAssets() {
     baseTexture = LoadTexture("assets/es.png");
-    backTexture = LoadTexture("assets/back.jpg");
+    backTexture = LoadTexture("assets/back.png");
     uploadButtonTexture = LoadTexture("assets/button/unggah_txt.png");
     loadButtonTexture = LoadTexture("assets/button/muat_masukan.png");
     astarButtonTexture = LoadTexture("assets/button/astar.png");
