@@ -40,6 +40,7 @@ private:
     Texture2D euclideanButtonTexture;
     Texture2D chebyshevButtonTexture;
     Texture2D processButtonTexture;
+    Texture2D checkButtonTexture;
     std::map<char, Texture2D> textures; 
     
     // ANIMASI
@@ -59,10 +60,13 @@ private:
     std::string solutionIterationsText = "";
     std::string solutionTimeText = "";
     std::string solutionPlaybackText = "";
+    std::string solutionPath = "";
+    std::string playbackStepInput = "";
     size_t rowsCursor = 0;
     size_t colsCursor = 0;
     size_t gridCursor = 0;
     size_t costCursor = 0;
+    size_t playbackStepCursor = 0;
     
     int activeField = 0;
     int framesCounter = 0; 
@@ -78,6 +82,7 @@ private:
     float colsScrollY = 0;
     float gridScrollX = 0, gridScrollY = 0;
     float costScrollX = 0, costScrollY = 0;
+    float playbackStepScrollX = 0, playbackStepScrollY = 0;
     float solutionScrollX = 0;
     float solutionCostScrollX = 0;
     float solutionIterationsScrollX = 0;
@@ -86,6 +91,11 @@ private:
 
     SelectedAlgorithm selectedAlgorithm = SelectedAlgorithm::None;
     SelectedHeuristic selectedHeuristic = SelectedHeuristic::None;
+    Board loadedBoard{};
+    Board playbackBaseBoard{};
+    bool loadedBoardReady = false;
+    bool playbackAvailable = false;
+    int totalPlaybackSteps = -1;
 
     Rectangle rowsRect = { 1198, 113, 78, 43 };
     Rectangle colsRect = { 1395, 113, 78, 43 };
@@ -106,6 +116,8 @@ private:
     Rectangle iterationsOutputRect = { 1103, 948, 385, 38 };
     Rectangle timeOutputRect = { 1103, 1020, 385, 38 };
     Rectangle playbackOutputRect = { 1715, 770, 160, 38 };
+    Rectangle playbackStepInputRect = { 1715, 850, 105, 38 };
+    Rectangle playbackCheckButtonRect = { 1830, 842, 58, 54 };
 
     const int RESULT_FONT_SIZE = 20;
 
@@ -134,6 +146,11 @@ private:
     bool processButtonEnabled(const Board& board) const;
     bool isAlgorithmSelected(SelectedAlgorithm algorithm) const;
     bool isHeuristicSelected(SelectedHeuristic heuristic) const;
+    bool parsePlaybackStep(int& step) const;
+    bool playbackCheckButtonEnabled() const;
+    bool buildPlaybackBoard(int step, Board& displayBoard) const;
+    void applyPlaybackStep(Board& board);
+    void clearSolutionResult();
     void clampScroll(Rectangle rect, const std::string& text, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
     void keepCaretVisible(Rectangle rect, const std::string& text, size_t cursor, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
     size_t getCursorFromPoint(Rectangle rect, const std::string& text, int fontSize, bool multiline, float scrollX, float scrollY, Vector2 point) const;
@@ -149,7 +166,7 @@ private:
     void setManualInput(int rows, int cols, const std::string& gridText, const std::string& costText);
     bool tryParseManualInput(Board& board);
     void handleUploadTextFile();
-    void runSelectedAlgorithm(const Board& board);
+    void runSelectedAlgorithm(Board& board);
 
 public:
     GUI();

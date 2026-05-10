@@ -32,6 +32,7 @@ std::string* GUI::inputForField(int field) {
     if (field == 2) return &colsInput;
     if (field == 3) return &gridInput;
     if (field == 4) return &costInput;
+    if (field == 5) return &playbackStepInput;
     return nullptr;
 }
 
@@ -40,6 +41,7 @@ size_t* GUI::cursorForField(int field) {
     if (field == 2) return &colsCursor;
     if (field == 3) return &gridCursor;
     if (field == 4) return &costCursor;
+    if (field == 5) return &playbackStepCursor;
     return nullptr;
 }
 
@@ -48,6 +50,7 @@ Rectangle GUI::rectForField(int field) const {
     if (field == 2) return colsRect;
     if (field == 3) return gridRect;
     if (field == 4) return costRect;
+    if (field == 5) return playbackStepInputRect;
     return { 0, 0, 0, 0 };
 }
 
@@ -189,6 +192,121 @@ bool GUI::processButtonEnabled(const Board& board) const {
     }
 
     return selectedHeuristic != SelectedHeuristic::None;
+}
+
+bool GUI::parsePlaybackStep(int& step) const {
+    if (!playbackAvailable || playbackStepInput.empty()) {
+        return false;
+    }
+
+    for (char c : playbackStepInput) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+
+    try {
+        size_t parsedLength = 0;
+        int parsedStep = std::stoi(playbackStepInput, &parsedLength);
+        if (parsedLength != playbackStepInput.size()) {
+            return false;
+        }
+
+        step = parsedStep;
+        return step >= 0 && step <= totalPlaybackSteps;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+bool GUI::playbackCheckButtonEnabled() const {
+    int step = 0;
+    return parsePlaybackStep(step);
+}
+
+bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
+    if (!playbackAvailable || step < 0 || step > totalPlaybackSteps) {
+        return false;
+    }
+
+    displayBoard = playbackBaseBoard;
+    int x = playbackBaseBoard.start_x;
+    int y = playbackBaseBoard.start_y;
+
+    for (int i = 0; i < step; i++) {
+        int dx = 0;
+        int dy = 0;
+        char dir = solutionPath[i];
+        if (dir == 'U') dy = -1;
+        else if (dir == 'D') dy = 1;
+        else if (dir == 'L') dx = -1;
+        else if (dir == 'R') dx = 1;
+        else return false;
+
+        bool moved = false;
+        while (true) {
+            int nx = x + dx;
+            int ny = y + dy;
+
+            if (nx < 0 || nx >= playbackBaseBoard.cols || ny < 0 || ny >= playbackBaseBoard.rows) {
+                return false;
+            }
+
+            char cell = playbackBaseBoard.grid[ny][nx];
+            if (cell == 'X') {
+                break;
+            }
+            if (cell == 'L') {
+                return false;
+            }
+
+            x = nx;
+            y = ny;
+            moved = true;
+        }
+
+        if (!moved) {
+            return false;
+        }
+    }
+
+    if (step > 0) {
+        displayBoard.grid[playbackBaseBoard.start_y][playbackBaseBoard.start_x] = '*';
+    }
+    displayBoard.grid[y][x] = 'Z';
+    displayBoard.start_x = x;
+    displayBoard.start_y = y;
+    return true;
+}
+
+void GUI::applyPlaybackStep(Board& board) {
+    int step = 0;
+    Board displayBoard{};
+    if (!parsePlaybackStep(step) || !buildPlaybackBoard(step, displayBoard)) {
+        return;
+    }
+
+    board = displayBoard;
+}
+
+void GUI::clearSolutionResult() {
+    solutionText.clear();
+    solutionCostText.clear();
+    solutionIterationsText.clear();
+    solutionTimeText.clear();
+    solutionPlaybackText.clear();
+    solutionPath.clear();
+    playbackStepInput.clear();
+    playbackStepCursor = 0;
+    playbackStepScrollX = 0.0f;
+    playbackStepScrollY = 0.0f;
+    playbackAvailable = false;
+    totalPlaybackSteps = -1;
+    solutionScrollX = 0.0f;
+    solutionCostScrollX = 0.0f;
+    solutionIterationsScrollX = 0.0f;
+    solutionTimeScrollX = 0.0f;
+    solutionPlaybackScrollX = 0.0f;
 }
 
 bool GUI::isAlgorithmSelected(SelectedAlgorithm algorithm) const {
@@ -557,11 +675,14 @@ void GUI::setManualInput(int rows, int cols, const std::string& gridText, const 
     colsCursor = colsInput.size();
     gridCursor = gridInput.size();
     costCursor = costInput.size();
+    playbackStepInput.clear();
+    playbackStepCursor = 0;
 
     rowsScrollX = rowsScrollY = 0.0f;
     colsScrollX = colsScrollY = 0.0f;
     gridScrollX = gridScrollY = 0.0f;
     costScrollX = costScrollY = 0.0f;
+    playbackStepScrollX = playbackStepScrollY = 0.0f;
 }
 
 bool GUI::tryParseManualInput(Board& board) {
@@ -569,23 +690,19 @@ bool GUI::tryParseManualInput(Board& board) {
         std::string inputText = rowsInput + " " + colsInput + "\n" + gridInput + "\n" + costInput;
         Board parsedBoard = Reader::loadBoardFromText(inputText);
         board = parsedBoard;
+        loadedBoard = parsedBoard;
+        loadedBoardReady = true;
         errorMessage.clear();
-        solutionText.clear();
-        solutionCostText.clear();
-        solutionIterationsText.clear();
-        solutionTimeText.clear();
-        solutionPlaybackText.clear();
+        clearSolutionResult();
         return true;
     } catch (const std::exception& e) {
         board = Board{};
+        loadedBoard = Board{};
+        loadedBoardReady = false;
         errorMessage = e.what();
         selectedAlgorithm = SelectedAlgorithm::None;
         selectedHeuristic = SelectedHeuristic::None;
-        solutionText.clear();
-        solutionCostText.clear();
-        solutionIterationsText.clear();
-        solutionTimeText.clear();
-        solutionPlaybackText.clear();
+        clearSolutionResult();
         return false;
     }
 }
@@ -631,12 +748,18 @@ void GUI::handleUploadTextFile() {
         setManualInput(parsedBoard.rows, parsedBoard.cols, uploadedGrid, uploadedCost);
         activeField = 0;
         errorMessage.clear();
+        clearSolutionResult();
     } catch (const std::exception& e) {
         errorMessage = e.what();
+        clearSolutionResult();
     }
 }
 
-void GUI::runSelectedAlgorithm(const Board& board) {
+void GUI::runSelectedAlgorithm(Board& board) {
+    if (loadedBoardReady) {
+        board = loadedBoard;
+    }
+
     if (!processButtonEnabled(board)) {
         return;
     }
@@ -672,11 +795,19 @@ void GUI::runSelectedAlgorithm(const Board& board) {
     std::ostringstream timeStream;
     timeStream << std::fixed << std::setprecision(3) << result.time_ms;
 
+    solutionPath = result.success ? result.path : "";
     solutionText = result.success ? (result.path.empty() ? "Sudah di tujuan" : result.path) : "Tidak ditemukan";
     solutionCostText = result.success ? std::to_string(result.total_cost) : "-";
     solutionIterationsText = std::to_string(result.iterations);
     solutionTimeText = timeStream.str();
     solutionPlaybackText = result.success ? std::to_string(result.path.size()) : "-";
+    playbackBaseBoard = board;
+    playbackAvailable = result.success;
+    totalPlaybackSteps = result.success ? (int)result.path.size() : -1;
+    playbackStepInput = result.success ? "0" : "";
+    playbackStepCursor = playbackStepInput.size();
+    playbackStepScrollX = 0.0f;
+    playbackStepScrollY = 0.0f;
     solutionScrollX = 0.0f;
     solutionCostScrollX = 0.0f;
     solutionIterationsScrollX = 0.0f;
@@ -718,7 +849,7 @@ void GUI::appendTextToActiveField(const std::string& text) {
         }
 
         previousWasCarriageReturn = false;
-        if (activeField <= 2) {
+        if (activeField <= 2 || activeField == 5) {
             if (std::isdigit(ch)) {
                 targetInput->insert(*targetCursor, 1, c);
                 (*targetCursor)++;
@@ -740,7 +871,10 @@ void GUI::handleInputs(Board& board) {
     };
 
     int hoveredField = 0;
-    for (int field = 1; field <= 4; field++) {
+    for (int field = 1; field <= 5; field++) {
+        if (field == 5 && !playbackAvailable) {
+            continue;
+        }
         if (CheckCollisionPointRec(virtualMouse, rectForField(field))) {
             hoveredField = field;
             break;
@@ -763,6 +897,7 @@ void GUI::handleInputs(Board& board) {
     bool hoveredEuclideanButton = CheckCollisionPointRec(virtualMouse, euclideanButtonRect);
     bool hoveredChebyshevButton = CheckCollisionPointRec(virtualMouse, chebyshevButtonRect);
     bool hoveredProcessButton = CheckCollisionPointRec(virtualMouse, processButtonRect);
+    bool hoveredPlaybackCheckButton = CheckCollisionPointRec(virtualMouse, playbackCheckButtonRect);
 
     bool hoveringScrollbar = false;
     if (hoveredField > 0) {
@@ -799,57 +934,31 @@ void GUI::handleInputs(Board& board) {
             tryParseManualInput(board);
         } else if (isBoardLoaded(board) && hoveredAStarButton) {
             selectedAlgorithm = SelectedAlgorithm::AStar;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (isBoardLoaded(board) && hoveredUCSButton) {
             selectedAlgorithm = SelectedAlgorithm::UCS;
             selectedHeuristic = SelectedHeuristic::None;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (isBoardLoaded(board) && hoveredGBFSButton) {
             selectedAlgorithm = SelectedAlgorithm::GBFS;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (isBoardLoaded(board) && hoveredBFSButton) {
             selectedAlgorithm = SelectedAlgorithm::BFS;
             selectedHeuristic = SelectedHeuristic::None;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (heuristicButtonsEnabled(board) && hoveredManhattanButton) {
             selectedHeuristic = SelectedHeuristic::Manhattan;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (heuristicButtonsEnabled(board) && hoveredEuclideanButton) {
             selectedHeuristic = SelectedHeuristic::Euclidean;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (heuristicButtonsEnabled(board) && hoveredChebyshevButton) {
             selectedHeuristic = SelectedHeuristic::Chebyshev;
-            solutionText.clear();
-            solutionCostText.clear();
-            solutionIterationsText.clear();
-            solutionTimeText.clear();
-            solutionPlaybackText.clear();
+            clearSolutionResult();
         } else if (processButtonEnabled(board) && hoveredProcessButton) {
             runSelectedAlgorithm(board);
+        } else if (playbackCheckButtonEnabled() && hoveredPlaybackCheckButton) {
+            applyPlaybackStep(board);
         } else if (hoveredOutputField > 0) {
             const std::string* outputText = outputForField(hoveredOutputField);
             float* outputScrollX = outputScrollForField(hoveredOutputField);
@@ -875,10 +984,12 @@ void GUI::handleInputs(Board& board) {
 
             float* activeScrollX = activeField == 1 ? &rowsScrollX :
                                    activeField == 2 ? &colsScrollX :
-                                   activeField == 3 ? &gridScrollX : &costScrollX;
+                                   activeField == 3 ? &gridScrollX :
+                                   activeField == 4 ? &costScrollX : &playbackStepScrollX;
             float* activeScrollY = activeField == 1 ? &rowsScrollY :
                                    activeField == 2 ? &colsScrollY :
-                                   activeField == 3 ? &gridScrollY : &costScrollY;
+                                   activeField == 3 ? &gridScrollY :
+                                   activeField == 4 ? &costScrollY : &playbackStepScrollY;
 
             Rectangle hTrack = getHorizontalScrollbar(activeRect, multiline);
             Rectangle hThumb = getHorizontalThumb(activeRect, *clickedInput, fontSize, multiline, *activeScrollX);
@@ -925,10 +1036,12 @@ void GUI::handleInputs(Board& board) {
         Rectangle dragRect = rectForField(scrollbarDragField);
         float* dragScrollX = scrollbarDragField == 1 ? &rowsScrollX :
                              scrollbarDragField == 2 ? &colsScrollX :
-                             scrollbarDragField == 3 ? &gridScrollX : &costScrollX;
+                             scrollbarDragField == 3 ? &gridScrollX :
+                             scrollbarDragField == 4 ? &costScrollX : &playbackStepScrollX;
         float* dragScrollY = scrollbarDragField == 1 ? &rowsScrollY :
                              scrollbarDragField == 2 ? &colsScrollY :
-                             scrollbarDragField == 3 ? &gridScrollY : &costScrollY;
+                             scrollbarDragField == 3 ? &gridScrollY :
+                             scrollbarDragField == 4 ? &costScrollY : &playbackStepScrollY;
 
         if (dragInput != nullptr) {
             if (scrollbarDragHorizontal) {
@@ -971,10 +1084,12 @@ void GUI::handleInputs(Board& board) {
 
         float* activeScrollX = activeField == 1 ? &rowsScrollX :
                                activeField == 2 ? &colsScrollX :
-                               activeField == 3 ? &gridScrollX : &costScrollX;
+                               activeField == 3 ? &gridScrollX :
+                               activeField == 4 ? &costScrollX : &playbackStepScrollX;
         float* activeScrollY = activeField == 1 ? &rowsScrollY :
                                activeField == 2 ? &colsScrollY :
-                               activeField == 3 ? &gridScrollY : &costScrollY;
+                               activeField == 3 ? &gridScrollY :
+                               activeField == 4 ? &costScrollY : &playbackStepScrollY;
 
         float wheel = GetMouseWheelMove();
         if (wheel != 0.0f && CheckCollisionPointRec(virtualMouse, activeRect)) {
@@ -1024,6 +1139,10 @@ void GUI::handleInputs(Board& board) {
                 textChanged = true;
             }
 
+            if (IsKeyPressed(KEY_ENTER) && activeField == 5 && playbackCheckButtonEnabled()) {
+                applyPlaybackStep(board);
+            }
+
             if (IsKeyPressed(KEY_LEFT) && *activeCursor > 0) {
                 (*activeCursor)--;
                 cursorMoved = true;
@@ -1056,7 +1175,7 @@ void GUI::handleInputs(Board& board) {
         }
 
         if (IsKeyPressed(KEY_TAB)) {
-            activeField = (activeField % 4) + 1;
+            activeField = (activeField % (playbackAvailable ? 5 : 4)) + 1;
             activeInput = inputForField(activeField);
             activeCursor = cursorForField(activeField);
             activeRect = rectForField(activeField);
@@ -1064,10 +1183,12 @@ void GUI::handleInputs(Board& board) {
             fontSize = 24;
             activeScrollX = activeField == 1 ? &rowsScrollX :
                             activeField == 2 ? &colsScrollX :
-                            activeField == 3 ? &gridScrollX : &costScrollX;
+                            activeField == 3 ? &gridScrollX :
+                            activeField == 4 ? &costScrollX : &playbackStepScrollX;
             activeScrollY = activeField == 1 ? &rowsScrollY :
                             activeField == 2 ? &colsScrollY :
-                            activeField == 3 ? &gridScrollY : &costScrollY;
+                            activeField == 3 ? &gridScrollY :
+                            activeField == 4 ? &costScrollY : &playbackStepScrollY;
             cursorMoved = true;
         }
 

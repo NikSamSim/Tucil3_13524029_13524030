@@ -21,6 +21,7 @@ GUI::~GUI() {
     UnloadTexture(euclideanButtonTexture);
     UnloadTexture(chebyshevButtonTexture);
     UnloadTexture(processButtonTexture);
+    UnloadTexture(checkButtonTexture);
     for (auto const& [key, texture] : textures) {
         UnloadTexture(texture);
     }
@@ -52,6 +53,7 @@ void GUI::loadAssets() {
     euclideanButtonTexture = LoadTexture("assets/button/uclidean.png");
     chebyshevButtonTexture = LoadTexture("assets/button/chebyshef.png");
     processButtonTexture = LoadTexture("assets/button/proses.png");
+    checkButtonTexture = LoadTexture("assets/button/centang.png");
     
     textures['X'] = LoadTexture("assets/batu.png");
     textures['Z'] = LoadTexture("assets/aktor_normal.png");
@@ -89,6 +91,7 @@ void GUI::drawBoard(Board& board) {
     drawInputBox(colsRect, colsInput, "", activeField == 2, false, colsScrollX, colsScrollY, colsCursor);
     drawInputBox(gridRect, gridInput, "", activeField == 3, true, gridScrollX, gridScrollY, gridCursor);
     drawInputBox(costRect, costInput, "", activeField == 4, true, costScrollX, costScrollY, costCursor);
+    drawInputBox(playbackStepInputRect, playbackStepInput, "", activeField == 5, false, playbackStepScrollX, playbackStepScrollY, playbackStepCursor);
 
     float mouseScale = std::min((float)GetScreenWidth()/VIRTUAL_WIDTH, (float)GetScreenHeight()/VIRTUAL_HEIGHT);
     Vector2 mouse = GetMousePosition();
@@ -110,6 +113,7 @@ void GUI::drawBoard(Board& board) {
     drawSelectableButton(euclideanButtonTexture, euclideanButtonRect, CheckCollisionPointRec(virtualMouse, euclideanButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Euclidean));
     drawSelectableButton(chebyshevButtonTexture, chebyshevButtonRect, CheckCollisionPointRec(virtualMouse, chebyshevButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Chebyshev));
     drawSelectableButton(processButtonTexture, processButtonRect, CheckCollisionPointRec(virtualMouse, processButtonRect), processEnabled, false);
+    drawSelectableButton(checkButtonTexture, playbackCheckButtonRect, CheckCollisionPointRec(virtualMouse, playbackCheckButtonRect), playbackCheckButtonEnabled(), false);
     drawErrorMessage();
     drawSolutionResult();
 
