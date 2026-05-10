@@ -105,7 +105,7 @@ private:
     Rectangle costOutputRect = { 1103, 873, 385, 38 };
     Rectangle iterationsOutputRect = { 1103, 948, 385, 38 };
     Rectangle timeOutputRect = { 1103, 1020, 385, 38 };
-    Rectangle playbackOutputRect = { 1518, 885, 380, 38 };
+    Rectangle playbackOutputRect = { 1715, 770, 160, 38 };
 
     const int RESULT_FONT_SIZE = 20;
 
