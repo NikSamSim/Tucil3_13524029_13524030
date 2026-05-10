@@ -1,16 +1,8 @@
 #pragma once
 #include "Board.hpp"
-#include <fstream>
-#include <sstream>
-#include <stdexcept>
-#include <sstream>
-#include <cctype>
-class Reader {
-    private:
-        std::string filePath_;
-    public:
-        Reader(std::string filePath);
-        ~Reader() = default;
+#include <string>
 
-        Board& loadBoard();
+class Reader {
+    public:
+        static Board loadBoardFromText(const std::string& text);
 };
