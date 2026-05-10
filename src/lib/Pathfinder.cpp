@@ -1,4 +1,4 @@
-#include "Pathfinder.hpp"
+#include "PathFinder.hpp"
 
 bool Pathfinder::slide(const Board& board, const State& current, char dir, State& next_state) {
     int dx = 0, dy = 0;
