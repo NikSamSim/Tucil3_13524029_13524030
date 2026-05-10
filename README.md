@@ -1,5 +1,7 @@
 # Tugas Kecil 3 IF2211 Strategi Algoritma - Ice Sliding Puzzle Solver
 
+![Cover Ice Sliding Puzzle Solver](assets/cover.gif)
+
 ## Deskripsi
 
 **Ice Sliding Puzzle Solver** adalah program C++ berbasis GUI untuk mencari solusi permainan papan bertema es. Pemain berada pada petak awal `Z` dan akan terus meluncur ke arah yang dipilih sampai tertahan oleh dinding `X`. Tujuan permainan adalah mencapai portal `O` setelah melewati angka target secara berurutan.
