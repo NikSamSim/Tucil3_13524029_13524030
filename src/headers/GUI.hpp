@@ -176,6 +176,7 @@ private:
     bool playbackForwardButtonEnabled() const;
     bool saveSolutionButtonEnabled() const;
     bool buildPlaybackBoard(int step, Board& displayBoard) const;
+    bool getPlaybackPosition(int step, int& x, int& y, int* nextNumber = nullptr) const;
     float playbackSpeedMultiplier() const;
     float speedSliderXForIndex(int index) const;
     int speedIndexFromPoint(float x) const;

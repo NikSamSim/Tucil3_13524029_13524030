@@ -67,6 +67,7 @@ void GUI::loadAssets() {
     
     textures['X'] = LoadTexture("assets/batu.png");
     textures['Z'] = LoadTexture("assets/aktor_normal.png");
+    textures['S'] = LoadTexture("assets/aktor_sliding.png");
     
     animApiFrames = 0;
     animApi = LoadImageAnim("assets/api.gif", &animApiFrames);
@@ -151,87 +152,91 @@ void GUI::drawBoard(Board& board) {
     drawErrorMessage();
     drawSolutionResult();
 
-    if (board.rows > 0 && board.cols > 0 && !board.grid.empty()) {
+    bool renderPlaybackBoard = playbackAvailable && playbackBaseBoard.rows > 0 && !playbackBaseBoard.grid.empty();
+    const Board& renderBoard = renderPlaybackBoard ? playbackBaseBoard : board;
+
+    if (renderBoard.rows > 0 && renderBoard.cols > 0 && !renderBoard.grid.empty()) {
         float boxX = 65.0f;       
         float boxY = 65.0f;       
         float boxSize = 950.0f;   
 
-        float tileW = boxSize / board.cols;
-        float tileH = boxSize / board.rows;
+        float tileW = boxSize / renderBoard.cols;
+        float tileH = boxSize / renderBoard.rows;
         float dynamicTileSize = (tileW < tileH) ? tileW : tileH;
 
-        float mapWidth = board.cols * dynamicTileSize;
-        float mapHeight = board.rows * dynamicTileSize;
+        float mapWidth = renderBoard.cols * dynamicTileSize;
+        float mapHeight = renderBoard.rows * dynamicTileSize;
         float mapStartX = boxX + (boxSize - mapWidth) / 2.0f;   
         float mapStartY = boxY + (boxSize - mapHeight) / 2.0f;
         int passedNumberLimit = -1;
+        float actorGridX = (float)board.start_x;
+        float actorGridY = (float)board.start_y;
+        bool actorSliding = false;
 
-        if (playbackAvailable && currentPlaybackStep > 0 && playbackBaseBoard.rows > 0 && !solutionPath.empty()) {
-            int x = playbackBaseBoard.start_x;
-            int y = playbackBaseBoard.start_y;
-            int nextNumber = (playbackBaseBoard.max_target_number == -1) ? 1 : 0;
-            int stepLimit = std::clamp(currentPlaybackStep, 0, (int)solutionPath.size());
-            bool validPlaybackPath = true;
+        if (renderPlaybackBoard && !solutionPath.empty()) {
+            int actorX = 0;
+            int actorY = 0;
+            int nextNumber = 0;
 
-            for (int step = 0; step < stepLimit && validPlaybackPath; step++) {
-                int dx = 0;
-                int dy = 0;
-                char dir = solutionPath[step];
-                if (dir == 'U') dy = -1;
-                else if (dir == 'D') dy = 1;
-                else if (dir == 'L') dx = -1;
-                else if (dir == 'R') dx = 1;
-                else {
-                    validPlaybackPath = false;
-                    break;
-                }
+            if (getPlaybackPosition(currentPlaybackStep, actorX, actorY, &nextNumber)) {
+                passedNumberLimit = nextNumber - 1;
+                actorGridX = (float)actorX;
+                actorGridY = (float)actorY;
 
-                bool moved = false;
-                while (true) {
-                    int nx = x + dx;
-                    int ny = y + dy;
+                if (playbackAnimating) {
+                    int direction = playbackReverse ? -1 : 1;
+                    int targetStep = currentPlaybackStep + direction;
+                    int targetX = 0;
+                    int targetY = 0;
 
-                    if (nx < 0 || nx >= playbackBaseBoard.cols || ny < 0 || ny >= playbackBaseBoard.rows) {
-                        validPlaybackPath = false;
-                        break;
-                    }
+                    if (targetStep >= 0 && targetStep <= totalPlaybackSteps &&
+                        getPlaybackPosition(targetStep, targetX, targetY)) {
+                        float t = std::clamp(playbackTimer, 0.0f, 1.0f);
+                        actorGridX = actorX + ((float)targetX - actorX) * t;
+                        actorGridY = actorY + ((float)targetY - actorY) * t;
+                        actorSliding = true;
 
-                    char cell = playbackBaseBoard.grid[ny][nx];
-                    if (cell == 'X') {
-                        break;
-                    }
-                    if (cell == 'L') {
-                        validPlaybackPath = false;
-                        break;
-                    }
+                        int fromStep = std::min(currentPlaybackStep, targetStep);
+                        int toStep = std::max(currentPlaybackStep, targetStep);
+                        int fromX = 0;
+                        int fromY = 0;
+                        int toX = 0;
+                        int toY = 0;
+                        int visualNextNumber = 0;
 
-                    x = nx;
-                    y = ny;
-                    moved = true;
+                        if (getPlaybackPosition(fromStep, fromX, fromY, &visualNextNumber) &&
+                            getPlaybackPosition(toStep, toX, toY)) {
+                            int dx = (toX > fromX) ? 1 : (toX < fromX ? -1 : 0);
+                            int dy = (toY > fromY) ? 1 : (toY < fromY ? -1 : 0);
+                            int distance = std::abs(toX - fromX) + std::abs(toY - fromY);
+                            float visualProgress = direction > 0 ? t : 1.0f - t;
+                            float traveled = distance * visualProgress + 0.001f;
 
-                    if (cell >= '0' && cell <= '9') {
-                        int num = cell - '0';
-                        if (num == nextNumber) {
-                            nextNumber++;
-                        } else if (num > nextNumber) {
-                            validPlaybackPath = false;
-                            break;
+                            int cx = fromX;
+                            int cy = fromY;
+                            for (int dist = 1; dist <= distance && dist <= traveled; dist++) {
+                                cx += dx;
+                                cy += dy;
+                                char cell = playbackBaseBoard.grid[cy][cx];
+                                if (cell >= '0' && cell <= '9') {
+                                    int num = cell - '0';
+                                    if (num == visualNextNumber) {
+                                        visualNextNumber++;
+                                    } else if (num > visualNextNumber) {
+                                        break;
+                                    }
+                                }
+                            }
+
+                            passedNumberLimit = visualNextNumber - 1;
                         }
                     }
                 }
-
-                if (!moved) {
-                    validPlaybackPath = false;
-                }
-            }
-
-            if (validPlaybackPath) {
-                passedNumberLimit = nextNumber - 1;
             }
         }
 
-        for (size_t i = 0; i < board.grid.size(); i++) {
-            for (size_t j = 0; j < board.grid[i].size(); j++) {
+        for (size_t i = 0; i < renderBoard.grid.size(); i++) {
+            for (size_t j = 0; j < renderBoard.grid[i].size(); j++) {
                 float posX = mapStartX + (j * dynamicTileSize);
                 float posY = mapStartY + (i * dynamicTileSize);
                 Rectangle destRect = { posX, posY, dynamicTileSize, dynamicTileSize };
@@ -239,16 +244,16 @@ void GUI::drawBoard(Board& board) {
                 DrawTexturePro(baseTexture, {0,0,(float)baseTexture.width, (float)baseTexture.height}, 
                                destRect, {0,0}, 0.0f, WHITE);
                 
-                char tile = board.grid[i][j];
-                if (tile != '*' && textures.count(tile)) {
+                char tile = renderBoard.grid[i][j];
+                if (tile != '*' && tile != 'Z' && textures.count(tile)) {
                     bool passedNumberTile = tile >= '0' && tile <= '9' && (tile - '0') <= passedNumberLimit;
                     Color tileTint = passedNumberTile ? Color{ 95, 255, 145, 255 } : WHITE;
                     DrawTexturePro(textures[tile], {0,0,(float)textures[tile].width, (float)textures[tile].height}, 
                                    destRect, {0,0}, 0.0f, tileTint);
                 }
 
-                if (tile != 'L' && tile != 'X' && i < board.costs.size() && j < board.costs[i].size()) {
-                    std::string costText = std::to_string(board.costs[i][j]);
+                if (tile != 'L' && tile != 'X' && i < renderBoard.costs.size() && j < renderBoard.costs[i].size()) {
+                    std::string costText = std::to_string(renderBoard.costs[i][j]);
                     int fontSize = std::max(12, (int)(dynamicTileSize * 0.18f));
                     float padding = std::max(4.0f, dynamicTileSize * 0.06f);
                     int textWidth = MeasureText(costText.c_str(), fontSize);
@@ -258,6 +263,21 @@ void GUI::drawBoard(Board& board) {
                     DrawText(costText.c_str(), (int)textX + 1, (int)textY + 1, fontSize, Fade(WHITE, 0.75f));
                     DrawText(costText.c_str(), (int)textX, (int)textY, fontSize, BLACK);
                 }
+            }
+        }
+
+        if (actorGridX >= 0.0f && actorGridX <= (float)(renderBoard.cols - 1) &&
+            actorGridY >= 0.0f && actorGridY <= (float)(renderBoard.rows - 1)) {
+            char actorKey = actorSliding ? 'S' : 'Z';
+            if (textures.count(actorKey)) {
+                Texture2D actorTexture = textures[actorKey];
+                Rectangle actorRect = {
+                    mapStartX + actorGridX * dynamicTileSize,
+                    mapStartY + actorGridY * dynamicTileSize,
+                    dynamicTileSize,
+                    dynamicTileSize
+                };
+                DrawTexturePro(actorTexture, {0,0,(float)actorTexture.width, (float)actorTexture.height}, actorRect, {0,0}, 0.0f, WHITE);
             }
         }
     }

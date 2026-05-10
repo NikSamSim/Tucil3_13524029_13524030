@@ -1,10 +1,10 @@
 7 7
 XXXXXXX
-X0****X
+X1****X
 X**X**X
-X****OX
-X1***LX
-XZ**X*X
+X**56OX
+X0*4*LX
+XZ23X*X
 XXXXXXX
 999 999 999 999 999 999 999
 999 3   5   2   8   1   999

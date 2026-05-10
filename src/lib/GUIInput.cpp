@@ -250,16 +250,17 @@ bool GUI::saveSolutionButtonEnabled() const {
     return !solutionText.empty();
 }
 
-bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
+bool GUI::getPlaybackPosition(int step, int& x, int& y, int* nextNumber) const {
     if (!playbackAvailable || step < 0 || step > totalPlaybackSteps) {
         return false;
     }
 
-    displayBoard = playbackBaseBoard;
-    int x = playbackBaseBoard.start_x;
-    int y = playbackBaseBoard.start_y;
+    x = playbackBaseBoard.start_x;
+    y = playbackBaseBoard.start_y;
+    int requiredNumber = (playbackBaseBoard.max_target_number == -1) ? 1 : 0;
+    int stepLimit = std::clamp(step, 0, (int)solutionPath.size());
 
-    for (int i = 0; i < step; i++) {
+    for (int i = 0; i < stepLimit; i++) {
         int dx = 0;
         int dy = 0;
         char dir = solutionPath[i];
@@ -289,12 +290,37 @@ bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
             x = nx;
             y = ny;
             moved = true;
+
+            if (cell >= '0' && cell <= '9') {
+                int num = cell - '0';
+                if (num == requiredNumber) {
+                    requiredNumber++;
+                } else if (num > requiredNumber) {
+                    return false;
+                }
+            }
         }
 
         if (!moved) {
             return false;
         }
     }
+
+    if (nextNumber != nullptr) {
+        *nextNumber = requiredNumber;
+    }
+
+    return true;
+}
+
+bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
+    int x = 0;
+    int y = 0;
+    if (!getPlaybackPosition(step, x, y)) {
+        return false;
+    }
+
+    displayBoard = playbackBaseBoard;
 
     if (step > 0) {
         displayBoard.grid[playbackBaseBoard.start_y][playbackBaseBoard.start_x] = '*';
