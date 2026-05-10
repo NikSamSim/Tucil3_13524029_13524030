@@ -878,7 +878,29 @@ bool GUI::tryParseManualInput(Board& board) {
 
 std::string GUI::buildSolutionSaveText() const {
     std::ostringstream output;
+    std::string algorithmName = "-";
+    std::string heuristicName = "-";
 
+    if (selectedAlgorithm == SelectedAlgorithm::AStar) {
+        algorithmName = "A*";
+    } else if (selectedAlgorithm == SelectedAlgorithm::UCS) {
+        algorithmName = "UCS";
+    } else if (selectedAlgorithm == SelectedAlgorithm::GBFS) {
+        algorithmName = "GBFS";
+    } else if (selectedAlgorithm == SelectedAlgorithm::BFS) {
+        algorithmName = "BFS";
+    }
+
+    if (selectedHeuristic == SelectedHeuristic::Manhattan) {
+        heuristicName = "Manhattan";
+    } else if (selectedHeuristic == SelectedHeuristic::Euclidean) {
+        heuristicName = "Euclidean";
+    } else if (selectedHeuristic == SelectedHeuristic::Chebyshev) {
+        heuristicName = "Chebyshev";
+    }
+
+    output << "Algoritma : " << algorithmName << "\n";
+    output << "Heuristik : " << heuristicName << "\n";
     output << "Solusi Yang Ditemukan : " << solutionText << "\n";
     output << "Cost dari Solusi : " << solutionCostText << "\n";
     output << "Jumlah Iterasi : " << solutionIterationsText << "\n";
