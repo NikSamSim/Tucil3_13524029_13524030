@@ -245,6 +245,10 @@ bool GUI::playbackForwardButtonEnabled() const {
     return playbackAvailable && !playbackAnimating && currentPlaybackStep < totalPlaybackSteps;
 }
 
+bool GUI::saveSolutionButtonEnabled() const {
+    return !solutionText.empty();
+}
+
 bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
     if (!playbackAvailable || step < 0 || step > totalPlaybackSteps) {
         return false;
@@ -871,6 +875,68 @@ bool GUI::tryParseManualInput(Board& board) {
     }
 }
 
+std::string GUI::buildSolutionSaveText() const {
+    std::ostringstream output;
+
+    output << "Solusi Yang Ditemukan : " << solutionText << "\n";
+    output << "Cost dari Solusi : " << solutionCostText << "\n";
+    output << "Jumlah Iterasi : " << solutionIterationsText << "\n";
+    output << "Waktu Eksekusi (ms) : " << solutionTimeText << "\n";
+    output << "Total Langkah : " << solutionPlaybackText << "\n";
+
+    if (!playbackAvailable) {
+        return output.str();
+    }
+
+    auto writeBoard = [&output](const Board& stepBoard) {
+        for (const std::string& row : stepBoard.grid) {
+            output << row << "\n";
+        }
+    };
+
+    Board stepBoard{};
+    if (buildPlaybackBoard(0, stepBoard)) {
+        output << "\nInitial\n";
+        writeBoard(stepBoard);
+    }
+
+    for (int step = 1; step <= totalPlaybackSteps; step++) {
+        if (!buildPlaybackBoard(step, stepBoard)) {
+            break;
+        }
+
+        output << "\nStep " << step << " : " << solutionPath[step - 1] << "\n";
+        writeBoard(stepBoard);
+    }
+
+    return output.str();
+}
+
+void GUI::handleSaveSolution() {
+    if (!saveSolutionButtonEnabled()) {
+        return;
+    }
+
+    std::string filePath = saveTextFileDialogNative("solusi");
+    if (filePath.empty()) {
+        return;
+    }
+
+    std::ofstream file(filePath);
+    if (!file.is_open()) {
+        errorMessage = "Tidak dapat menyimpan file:\n" + filePath;
+        return;
+    }
+
+    file << buildSolutionSaveText();
+    if (!file.good()) {
+        errorMessage = "Gagal menulis solusi ke file:\n" + filePath;
+        return;
+    }
+
+    errorMessage.clear();
+}
+
 void GUI::handleUploadTextFile() {
     std::string filePath = openTextFileDialogNative();
     if (filePath.empty()) {
@@ -1064,6 +1130,7 @@ void GUI::handleInputs(Board& board) {
     bool hoveredEuclideanButton = CheckCollisionPointRec(virtualMouse, euclideanButtonRect);
     bool hoveredChebyshevButton = CheckCollisionPointRec(virtualMouse, chebyshevButtonRect);
     bool hoveredProcessButton = CheckCollisionPointRec(virtualMouse, processButtonRect);
+    bool hoveredSaveButton = CheckCollisionPointRec(virtualMouse, saveButtonRect);
     bool hoveredPlaybackCheckButton = CheckCollisionPointRec(virtualMouse, playbackCheckButtonRect);
     bool hoveredPlaybackBackwardButton = CheckCollisionPointRec(virtualMouse, playbackBackwardButtonRect);
     bool hoveredPlaybackPlayStopButton = CheckCollisionPointRec(virtualMouse, playbackPlayStopButtonRect);
@@ -1136,6 +1203,8 @@ void GUI::handleInputs(Board& board) {
             clearSolutionResult();
         } else if (processButtonEnabled(board) && hoveredProcessButton) {
             runSelectedAlgorithm(board);
+        } else if (saveSolutionButtonEnabled() && hoveredSaveButton) {
+            handleSaveSolution();
         } else if (playbackCheckButtonEnabled() && hoveredPlaybackCheckButton) {
             applyPlaybackStep(board);
         } else if (playbackBackwardButtonEnabled() && hoveredPlaybackBackwardButton) {

@@ -45,6 +45,7 @@ private:
     Texture2D stopButtonTexture;
     Texture2D backwardButtonTexture;
     Texture2D forwardButtonTexture;
+    Texture2D saveButtonTexture;
     std::map<char, Texture2D> textures; 
     
     // ANIMASI
@@ -133,6 +134,7 @@ private:
     Rectangle playbackForwardButtonRect = { 1761, 930, 72, 62 };
     Rectangle playbackSpeedTrackRect = { 1580, 892, 230, 8 };
     Rectangle playbackReverseCheckboxRect = { 1825, 882, 28, 28 };
+    Rectangle saveButtonRect = { 1530, 998, 365, 67 };
 
     const int RESULT_FONT_SIZE = 20;
 
@@ -166,6 +168,7 @@ private:
     bool playbackPlayButtonEnabled() const;
     bool playbackBackwardButtonEnabled() const;
     bool playbackForwardButtonEnabled() const;
+    bool saveSolutionButtonEnabled() const;
     bool buildPlaybackBoard(int step, Board& displayBoard) const;
     float playbackSpeedMultiplier() const;
     float speedSliderXForIndex(int index) const;
@@ -192,6 +195,8 @@ private:
     void setManualInput(int rows, int cols, const std::string& gridText, const std::string& costText);
     bool tryParseManualInput(Board& board);
     void handleUploadTextFile();
+    std::string buildSolutionSaveText() const;
+    void handleSaveSolution();
     void runSelectedAlgorithm(Board& board);
 
 public:
