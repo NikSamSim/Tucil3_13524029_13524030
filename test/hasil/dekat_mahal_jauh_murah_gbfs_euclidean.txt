@@ -1,0 +1,107 @@
+Algoritma : GBFS
+Heuristik : Euclidean
+Solusi Yang Ditemukan : RLDRDLURD
+Cost dari Solusi : 18
+Jumlah Iterasi : 10
+Waktu Eksekusi (ms) : 0.034
+Total Langkah : 9
+
+Initial
+XXXXXXX
+XZ**0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+X**XOXX
+XXXXXXX
+
+Step 1 : R
+XXXXXXX
+X***ZXX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+X**XOXX
+XXXXXXX
+
+Step 2 : L
+XXXXXXX
+XZ**0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+X**XOXX
+XXXXXXX
+
+Step 3 : D
+XXXXXXX
+X***0XX
+X****XX
+XZ*X*XX
+XX*X*XX
+X****XX
+X**XOXX
+XXXXXXX
+
+Step 4 : R
+XXXXXXX
+X***0XX
+X****XX
+X1ZX*XX
+XX*X*XX
+X****XX
+X**XOXX
+XXXXXXX
+
+Step 5 : D
+XXXXXXX
+X***0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+X*ZXOXX
+XXXXXXX
+
+Step 6 : L
+XXXXXXX
+X***0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+XZ*XOXX
+XXXXXXX
+
+Step 7 : U
+XXXXXXX
+X***0XX
+X****XX
+X1*X*XX
+XX*X*XX
+XZ***XX
+X**XOXX
+XXXXXXX
+
+Step 8 : R
+XXXXXXX
+X***0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X***ZXX
+X**XOXX
+XXXXXXX
+
+Step 9 : D
+XXXXXXX
+X***0XX
+X****XX
+X1*X*XX
+XX*X*XX
+X****XX
+X**XZXX
+XXXXXXX
