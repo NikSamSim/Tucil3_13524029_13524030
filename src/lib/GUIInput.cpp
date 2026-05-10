@@ -1,4 +1,5 @@
 #include "../headers/GUI.hpp"
+#include "../headers/BFS.hpp"
 #include "../headers/BestFirstSearch.hpp"
 #include "../headers/FileDialog.hpp"
 #include "../headers/Heuristic.hpp"
@@ -183,11 +184,11 @@ bool GUI::heuristicButtonsEnabled(const Board& board) const {
 }
 
 bool GUI::processButtonEnabled(const Board& board) const {
-    if (!isBoardLoaded(board) || selectedAlgorithm == SelectedAlgorithm::None || selectedAlgorithm == SelectedAlgorithm::BFS) {
+    if (!isBoardLoaded(board) || selectedAlgorithm == SelectedAlgorithm::None) {
         return false;
     }
 
-    if (selectedAlgorithm == SelectedAlgorithm::UCS) {
+    if (selectedAlgorithm == SelectedAlgorithm::UCS || selectedAlgorithm == SelectedAlgorithm::BFS) {
         return true;
     }
 
@@ -1017,6 +1018,9 @@ void GUI::runSelectedAlgorithm(Board& board) {
         result = solver.solve(board);
     } else if (selectedAlgorithm == SelectedAlgorithm::UCS) {
         UCS solver;
+        result = solver.solve(board);
+    } else if (selectedAlgorithm == SelectedAlgorithm::BFS) {
+        BFS solver;
         result = solver.solve(board);
     } else {
         return;
