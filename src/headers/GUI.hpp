@@ -51,9 +51,15 @@ private:
     // ANIMASI
     Image animApi;         
     int animApiFrames;     
+    int currentApiFrame;   
+    int frameCounter;   
+    int frameDelay;      
 
     Image animPortal;         
     int animPortalFrames;     
+    int currentPortalFrame; 
+    int portalFrameCounter;
+    int portalFrameDelay;    
 
     std::string rowsInput = "";
     std::string colsInput = "";

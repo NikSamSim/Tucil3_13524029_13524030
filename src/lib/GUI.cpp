@@ -4,8 +4,8 @@
 #include <iostream>
 
 GUI::GUI() :
-    animApiFrames(0),
-    animPortalFrames(0)
+    animApiFrames(0), currentApiFrame(0), frameCounter(0), frameDelay(8),
+    animPortalFrames(0), currentPortalFrame(0), portalFrameCounter(0), portalFrameDelay(8)
 {}
 
 GUI::~GUI() {
@@ -91,6 +91,27 @@ void GUI::loadAssets() {
 void GUI::drawBoard(Board& board) {
     handleInputs(board);
     updatePlaybackAnimation(board);
+
+    if (animApiFrames > 1) { 
+        frameCounter++;
+        if (frameCounter >= frameDelay) {
+            currentApiFrame++;
+            if (currentApiFrame >= animApiFrames) currentApiFrame = 0;
+            int nextFrameOffset = animApi.width * animApi.height * 4 * currentApiFrame;
+            UpdateTexture(textures['L'], ((unsigned char *)animApi.data) + nextFrameOffset);
+            frameCounter = 0;
+        }
+    }
+    if (animPortalFrames > 1) { 
+        portalFrameCounter++;
+        if (portalFrameCounter >= portalFrameDelay) {
+            currentPortalFrame++;
+            if (currentPortalFrame >= animPortalFrames) currentPortalFrame = 0;
+            int nextFrameOffset = animPortal.width * animPortal.height * 4 * currentPortalFrame;
+            UpdateTexture(textures['O'], ((unsigned char *)animPortal.data) + nextFrameOffset);
+            portalFrameCounter = 0;
+        }
+    }
 
     BeginTextureMode(target);
     ClearBackground(BLACK);
