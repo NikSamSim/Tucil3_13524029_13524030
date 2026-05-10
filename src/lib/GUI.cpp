@@ -164,6 +164,71 @@ void GUI::drawBoard(Board& board) {
         float mapHeight = board.rows * dynamicTileSize;
         float mapStartX = boxX + (boxSize - mapWidth) / 2.0f;   
         float mapStartY = boxY + (boxSize - mapHeight) / 2.0f;
+        int passedNumberLimit = -1;
+
+        if (playbackAvailable && currentPlaybackStep > 0 && playbackBaseBoard.rows > 0 && !solutionPath.empty()) {
+            int x = playbackBaseBoard.start_x;
+            int y = playbackBaseBoard.start_y;
+            int nextNumber = (playbackBaseBoard.max_target_number == -1) ? 1 : 0;
+            int stepLimit = std::clamp(currentPlaybackStep, 0, (int)solutionPath.size());
+            bool validPlaybackPath = true;
+
+            for (int step = 0; step < stepLimit && validPlaybackPath; step++) {
+                int dx = 0;
+                int dy = 0;
+                char dir = solutionPath[step];
+                if (dir == 'U') dy = -1;
+                else if (dir == 'D') dy = 1;
+                else if (dir == 'L') dx = -1;
+                else if (dir == 'R') dx = 1;
+                else {
+                    validPlaybackPath = false;
+                    break;
+                }
+
+                bool moved = false;
+                while (true) {
+                    int nx = x + dx;
+                    int ny = y + dy;
+
+                    if (nx < 0 || nx >= playbackBaseBoard.cols || ny < 0 || ny >= playbackBaseBoard.rows) {
+                        validPlaybackPath = false;
+                        break;
+                    }
+
+                    char cell = playbackBaseBoard.grid[ny][nx];
+                    if (cell == 'X') {
+                        break;
+                    }
+                    if (cell == 'L') {
+                        validPlaybackPath = false;
+                        break;
+                    }
+
+                    x = nx;
+                    y = ny;
+                    moved = true;
+
+                    if (cell >= '0' && cell <= '9') {
+                        int num = cell - '0';
+                        if (num == nextNumber) {
+                            nextNumber++;
+                        } else if (num > nextNumber) {
+                            validPlaybackPath = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (!moved) {
+                    validPlaybackPath = false;
+                }
+            }
+
+            if (validPlaybackPath) {
+                passedNumberLimit = nextNumber - 1;
+            }
+        }
 
         for (size_t i = 0; i < board.grid.size(); i++) {
             for (size_t j = 0; j < board.grid[i].size(); j++) {
@@ -176,8 +241,10 @@ void GUI::drawBoard(Board& board) {
                 
                 char tile = board.grid[i][j];
                 if (tile != '*' && textures.count(tile)) {
+                    bool passedNumberTile = tile >= '0' && tile <= '9' && (tile - '0') <= passedNumberLimit;
+                    Color tileTint = passedNumberTile ? Color{ 95, 255, 145, 255 } : WHITE;
                     DrawTexturePro(textures[tile], {0,0,(float)textures[tile].width, (float)textures[tile].height}, 
-                                   destRect, {0,0}, 0.0f, WHITE);
+                                   destRect, {0,0}, 0.0f, tileTint);
                 }
 
                 if (tile != 'L' && tile != 'X' && i < board.costs.size() && j < board.costs[i].size()) {
