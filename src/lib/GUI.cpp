@@ -22,6 +22,10 @@ GUI::~GUI() {
     UnloadTexture(chebyshevButtonTexture);
     UnloadTexture(processButtonTexture);
     UnloadTexture(checkButtonTexture);
+    UnloadTexture(playButtonTexture);
+    UnloadTexture(stopButtonTexture);
+    UnloadTexture(backwardButtonTexture);
+    UnloadTexture(forwardButtonTexture);
     for (auto const& [key, texture] : textures) {
         UnloadTexture(texture);
     }
@@ -54,6 +58,10 @@ void GUI::loadAssets() {
     chebyshevButtonTexture = LoadTexture("assets/button/chebyshef.png");
     processButtonTexture = LoadTexture("assets/button/proses.png");
     checkButtonTexture = LoadTexture("assets/button/centang.png");
+    playButtonTexture = LoadTexture("assets/button/play.png");
+    stopButtonTexture = LoadTexture("assets/button/stop.png");
+    backwardButtonTexture = LoadTexture("assets/button/backward.png");
+    forwardButtonTexture = LoadTexture("assets/button/forward.png");
     
     textures['X'] = LoadTexture("assets/batu.png");
     textures['Z'] = LoadTexture("assets/aktor_normal.png");
@@ -80,6 +88,7 @@ void GUI::loadAssets() {
 
 void GUI::drawBoard(Board& board) {
     handleInputs(board);
+    updatePlaybackAnimation(board);
 
     BeginTextureMode(target);
     ClearBackground(BLACK);
@@ -114,6 +123,7 @@ void GUI::drawBoard(Board& board) {
     drawSelectableButton(chebyshevButtonTexture, chebyshevButtonRect, CheckCollisionPointRec(virtualMouse, chebyshevButtonRect), heuristicEnabled, isHeuristicSelected(SelectedHeuristic::Chebyshev));
     drawSelectableButton(processButtonTexture, processButtonRect, CheckCollisionPointRec(virtualMouse, processButtonRect), processEnabled, false);
     drawSelectableButton(checkButtonTexture, playbackCheckButtonRect, CheckCollisionPointRec(virtualMouse, playbackCheckButtonRect), playbackCheckButtonEnabled(), false);
+    drawPlaybackControls(virtualMouse);
     drawErrorMessage();
     drawSolutionResult();
 

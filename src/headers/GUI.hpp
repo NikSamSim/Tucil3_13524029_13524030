@@ -41,6 +41,10 @@ private:
     Texture2D chebyshevButtonTexture;
     Texture2D processButtonTexture;
     Texture2D checkButtonTexture;
+    Texture2D playButtonTexture;
+    Texture2D stopButtonTexture;
+    Texture2D backwardButtonTexture;
+    Texture2D forwardButtonTexture;
     std::map<char, Texture2D> textures; 
     
     // ANIMASI
@@ -96,6 +100,12 @@ private:
     bool loadedBoardReady = false;
     bool playbackAvailable = false;
     int totalPlaybackSteps = -1;
+    int currentPlaybackStep = 0;
+    bool playbackAnimating = false;
+    bool playbackReverse = false;
+    bool speedSliderDragging = false;
+    int playbackSpeedIndex = 2;
+    float playbackTimer = 0.0f;
 
     Rectangle rowsRect = { 1198, 113, 78, 43 };
     Rectangle colsRect = { 1395, 113, 78, 43 };
@@ -116,8 +126,13 @@ private:
     Rectangle iterationsOutputRect = { 1103, 948, 385, 38 };
     Rectangle timeOutputRect = { 1103, 1020, 385, 38 };
     Rectangle playbackOutputRect = { 1715, 770, 160, 38 };
-    Rectangle playbackStepInputRect = { 1715, 850, 105, 38 };
-    Rectangle playbackCheckButtonRect = { 1830, 842, 58, 54 };
+    Rectangle playbackStepInputRect = { 1774, 817, 60, 38 };
+    Rectangle playbackCheckButtonRect = { 1846, 814, 50, 50 };
+    Rectangle playbackBackwardButtonRect = { 1585, 930, 72, 62 };
+    Rectangle playbackPlayStopButtonRect = { 1673, 930, 72, 62 };
+    Rectangle playbackForwardButtonRect = { 1761, 930, 72, 62 };
+    Rectangle playbackSpeedTrackRect = { 1580, 892, 230, 8 };
+    Rectangle playbackReverseCheckboxRect = { 1825, 882, 28, 28 };
 
     const int RESULT_FONT_SIZE = 20;
 
@@ -148,8 +163,18 @@ private:
     bool isHeuristicSelected(SelectedHeuristic heuristic) const;
     bool parsePlaybackStep(int& step) const;
     bool playbackCheckButtonEnabled() const;
+    bool playbackPlayButtonEnabled() const;
+    bool playbackBackwardButtonEnabled() const;
+    bool playbackForwardButtonEnabled() const;
     bool buildPlaybackBoard(int step, Board& displayBoard) const;
+    float playbackSpeedMultiplier() const;
+    float speedSliderXForIndex(int index) const;
+    int speedIndexFromPoint(float x) const;
+    void setPlaybackStepInput(int step);
+    void setPlaybackStep(Board& board, int step);
+    void stepPlayback(Board& board, int delta);
     void applyPlaybackStep(Board& board);
+    void updatePlaybackAnimation(Board& board);
     void clearSolutionResult();
     void clampScroll(Rectangle rect, const std::string& text, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
     void keepCaretVisible(Rectangle rect, const std::string& text, size_t cursor, int fontSize, bool multiline, float& scrollX, float& scrollY) const;
@@ -160,6 +185,7 @@ private:
     void drawOutputBox(Rectangle rect, const std::string& text, float& scrollX);
     void drawButton(Texture2D texture, Rectangle rect, bool hovered);
     void drawSelectableButton(Texture2D texture, Rectangle rect, bool hovered, bool enabled, bool selected);
+    void drawPlaybackControls(Vector2 virtualMouse);
     void drawErrorMessage();
     void drawSolutionResult();
     void appendTextToActiveField(const std::string& text);

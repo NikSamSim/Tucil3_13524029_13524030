@@ -221,7 +221,28 @@ bool GUI::parsePlaybackStep(int& step) const {
 
 bool GUI::playbackCheckButtonEnabled() const {
     int step = 0;
-    return parsePlaybackStep(step);
+    return !playbackAnimating && parsePlaybackStep(step);
+}
+
+bool GUI::playbackPlayButtonEnabled() const {
+    if (playbackAnimating) {
+        return true;
+    }
+
+    int step = 0;
+    if (!playbackAvailable || !parsePlaybackStep(step)) {
+        return false;
+    }
+
+    return playbackReverse ? step > 0 : step < totalPlaybackSteps;
+}
+
+bool GUI::playbackBackwardButtonEnabled() const {
+    return playbackAvailable && !playbackAnimating && currentPlaybackStep > 0;
+}
+
+bool GUI::playbackForwardButtonEnabled() const {
+    return playbackAvailable && !playbackAnimating && currentPlaybackStep < totalPlaybackSteps;
 }
 
 bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
@@ -279,14 +300,80 @@ bool GUI::buildPlaybackBoard(int step, Board& displayBoard) const {
     return true;
 }
 
-void GUI::applyPlaybackStep(Board& board) {
-    int step = 0;
+float GUI::playbackSpeedMultiplier() const {
+    const float speeds[] = { 0.25f, 0.5f, 1.0f, 1.25f, 1.5f, 2.0f };
+    return speeds[std::clamp(playbackSpeedIndex, 0, 5)];
+}
+
+float GUI::speedSliderXForIndex(int index) const {
+    index = std::clamp(index, 0, 5);
+    return playbackSpeedTrackRect.x + ((float)index / 5.0f) * playbackSpeedTrackRect.width;
+}
+
+int GUI::speedIndexFromPoint(float x) const {
+    float ratio = (x - playbackSpeedTrackRect.x) / playbackSpeedTrackRect.width;
+    int index = (int)(ratio * 5.0f + 0.5f);
+    return std::clamp(index, 0, 5);
+}
+
+void GUI::setPlaybackStepInput(int step) {
+    step = std::clamp(step, 0, std::max(0, totalPlaybackSteps));
+    playbackStepInput = std::to_string(step);
+    playbackStepCursor = playbackStepInput.size();
+    playbackStepScrollX = 0.0f;
+    playbackStepScrollY = 0.0f;
+}
+
+void GUI::setPlaybackStep(Board& board, int step) {
     Board displayBoard{};
-    if (!parsePlaybackStep(step) || !buildPlaybackBoard(step, displayBoard)) {
+    if (!buildPlaybackBoard(step, displayBoard)) {
         return;
     }
 
+    currentPlaybackStep = step;
+    setPlaybackStepInput(step);
     board = displayBoard;
+}
+
+void GUI::stepPlayback(Board& board, int delta) {
+    int nextStep = currentPlaybackStep + delta;
+    nextStep = std::clamp(nextStep, 0, std::max(0, totalPlaybackSteps));
+    setPlaybackStep(board, nextStep);
+}
+
+void GUI::applyPlaybackStep(Board& board) {
+    int step = 0;
+    if (!parsePlaybackStep(step)) {
+        return;
+    }
+
+    setPlaybackStep(board, step);
+}
+
+void GUI::updatePlaybackAnimation(Board& board) {
+    if (!playbackAnimating || !playbackAvailable) {
+        return;
+    }
+
+    int direction = playbackReverse ? -1 : 1;
+    if ((direction < 0 && currentPlaybackStep <= 0) ||
+        (direction > 0 && currentPlaybackStep >= totalPlaybackSteps)) {
+        playbackAnimating = false;
+        playbackTimer = 0.0f;
+        return;
+    }
+
+    playbackTimer += GetFrameTime() * playbackSpeedMultiplier();
+    while (playbackTimer >= 1.0f && playbackAnimating) {
+        playbackTimer -= 1.0f;
+        stepPlayback(board, direction);
+
+        if ((direction < 0 && currentPlaybackStep <= 0) ||
+            (direction > 0 && currentPlaybackStep >= totalPlaybackSteps)) {
+            playbackAnimating = false;
+            playbackTimer = 0.0f;
+        }
+    }
 }
 
 void GUI::clearSolutionResult() {
@@ -302,6 +389,9 @@ void GUI::clearSolutionResult() {
     playbackStepScrollY = 0.0f;
     playbackAvailable = false;
     totalPlaybackSteps = -1;
+    currentPlaybackStep = 0;
+    playbackAnimating = false;
+    playbackTimer = 0.0f;
     solutionScrollX = 0.0f;
     solutionCostScrollX = 0.0f;
     solutionIterationsScrollX = 0.0f;
@@ -642,6 +732,80 @@ void GUI::drawSelectableButton(Texture2D texture, Rectangle rect, bool hovered, 
     }
 }
 
+void GUI::drawPlaybackControls(Vector2 virtualMouse) {
+    bool backwardEnabled = playbackBackwardButtonEnabled();
+    bool playEnabled = playbackPlayButtonEnabled();
+    bool forwardEnabled = playbackForwardButtonEnabled();
+
+    drawSelectableButton(
+        backwardButtonTexture,
+        playbackBackwardButtonRect,
+        CheckCollisionPointRec(virtualMouse, playbackBackwardButtonRect),
+        backwardEnabled,
+        false
+    );
+    drawSelectableButton(
+        playbackAnimating ? stopButtonTexture : playButtonTexture,
+        playbackPlayStopButtonRect,
+        CheckCollisionPointRec(virtualMouse, playbackPlayStopButtonRect),
+        playEnabled,
+        false
+    );
+    drawSelectableButton(
+        forwardButtonTexture,
+        playbackForwardButtonRect,
+        CheckCollisionPointRec(virtualMouse, playbackForwardButtonRect),
+        forwardEnabled,
+        false
+    );
+
+    const Color activeColor = { 210, 235, 246, 235 };
+    const Color disabledColor = { 117, 151, 173, 125 };
+    const Color trackColor = playbackAvailable ? Color{ 82, 118, 145, 230 } : Color{ 60, 84, 101, 145 };
+    const Color fillColor = playbackAvailable ? Color{ 154, 211, 238, 230 } : Color{ 91, 116, 132, 140 };
+    const Color textColor = playbackAvailable ? activeColor : disabledColor;
+
+    DrawText("Speed", 1510, 887, 20, textColor);
+    DrawRectangleRec(playbackSpeedTrackRect, trackColor);
+    DrawRectangleRec({
+        playbackSpeedTrackRect.x,
+        playbackSpeedTrackRect.y,
+        speedSliderXForIndex(playbackSpeedIndex) - playbackSpeedTrackRect.x,
+        playbackSpeedTrackRect.height
+    }, fillColor);
+
+    for (int i = 0; i < 6; i++) {
+        float tickX = speedSliderXForIndex(i);
+        DrawRectangle((int)(tickX - 2.0f), (int)(playbackSpeedTrackRect.y - 5.0f), 4, 18, trackColor);
+    }
+
+    float knobX = speedSliderXForIndex(playbackSpeedIndex);
+    DrawCircle((int)knobX, (int)(playbackSpeedTrackRect.y + playbackSpeedTrackRect.height / 2.0f), 11.0f, playbackAvailable ? SKYBLUE : disabledColor);
+    DrawCircleLines((int)knobX, (int)(playbackSpeedTrackRect.y + playbackSpeedTrackRect.height / 2.0f), 11.0f, activeColor);
+
+    const char* speedLabels[] = { "0.25x", "0.5x", "1x", "1.25x", "1.5x", "2x" };
+    const char* speedLabel = speedLabels[std::clamp(playbackSpeedIndex, 0, 5)];
+    DrawText(speedLabel, 1650, 860, 20, textColor);
+
+    DrawRectangleRec(playbackReverseCheckboxRect, playbackAvailable ? Color{ 11, 28, 43, 220 } : Color{ 11, 28, 43, 115 });
+    DrawRectangleLinesEx(playbackReverseCheckboxRect, 2.0f, playbackAvailable ? Color{ 193, 222, 238, 210 } : disabledColor);
+    if (playbackReverse) {
+        DrawLineEx(
+            { playbackReverseCheckboxRect.x + 6.0f, playbackReverseCheckboxRect.y + 15.0f },
+            { playbackReverseCheckboxRect.x + 12.0f, playbackReverseCheckboxRect.y + 22.0f },
+            3.0f,
+            playbackAvailable ? Color{ 180, 230, 105, 255 } : disabledColor
+        );
+        DrawLineEx(
+            { playbackReverseCheckboxRect.x + 12.0f, playbackReverseCheckboxRect.y + 22.0f },
+            { playbackReverseCheckboxRect.x + 23.0f, playbackReverseCheckboxRect.y + 7.0f },
+            3.0f,
+            playbackAvailable ? Color{ 180, 230, 105, 255 } : disabledColor
+        );
+    }
+    DrawText("Rev", 1858, 887, 18, textColor);
+}
+
 void GUI::drawErrorMessage() {
     if (errorMessage.empty()) {
         return;
@@ -804,6 +968,9 @@ void GUI::runSelectedAlgorithm(Board& board) {
     playbackBaseBoard = board;
     playbackAvailable = result.success;
     totalPlaybackSteps = result.success ? (int)result.path.size() : -1;
+    currentPlaybackStep = 0;
+    playbackAnimating = false;
+    playbackTimer = 0.0f;
     playbackStepInput = result.success ? "0" : "";
     playbackStepCursor = playbackStepInput.size();
     playbackStepScrollX = 0.0f;
@@ -898,6 +1065,17 @@ void GUI::handleInputs(Board& board) {
     bool hoveredChebyshevButton = CheckCollisionPointRec(virtualMouse, chebyshevButtonRect);
     bool hoveredProcessButton = CheckCollisionPointRec(virtualMouse, processButtonRect);
     bool hoveredPlaybackCheckButton = CheckCollisionPointRec(virtualMouse, playbackCheckButtonRect);
+    bool hoveredPlaybackBackwardButton = CheckCollisionPointRec(virtualMouse, playbackBackwardButtonRect);
+    bool hoveredPlaybackPlayStopButton = CheckCollisionPointRec(virtualMouse, playbackPlayStopButtonRect);
+    bool hoveredPlaybackForwardButton = CheckCollisionPointRec(virtualMouse, playbackForwardButtonRect);
+    bool hoveredPlaybackReverseCheckbox = CheckCollisionPointRec(virtualMouse, playbackReverseCheckboxRect);
+    Rectangle speedHitRect = {
+        playbackSpeedTrackRect.x - 12.0f,
+        playbackSpeedTrackRect.y - 14.0f,
+        playbackSpeedTrackRect.width + 24.0f,
+        36.0f
+    };
+    bool hoveredPlaybackSpeed = CheckCollisionPointRec(virtualMouse, speedHitRect);
 
     bool hoveringScrollbar = false;
     if (hoveredField > 0) {
@@ -923,6 +1101,7 @@ void GUI::handleInputs(Board& board) {
         scrollbarDragOffset = 0.0f;
         outputScrollbarDragField = 0;
         outputScrollbarDragOffset = 0.0f;
+        speedSliderDragging = false;
     }
 
     if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -959,6 +1138,32 @@ void GUI::handleInputs(Board& board) {
             runSelectedAlgorithm(board);
         } else if (playbackCheckButtonEnabled() && hoveredPlaybackCheckButton) {
             applyPlaybackStep(board);
+        } else if (playbackBackwardButtonEnabled() && hoveredPlaybackBackwardButton) {
+            int step = 0;
+            if (parsePlaybackStep(step)) {
+                setPlaybackStep(board, step);
+            }
+            stepPlayback(board, -1);
+        } else if (playbackPlayButtonEnabled() && hoveredPlaybackPlayStopButton) {
+            if (playbackAnimating) {
+                playbackAnimating = false;
+                playbackTimer = 0.0f;
+            } else {
+                applyPlaybackStep(board);
+                playbackAnimating = true;
+                playbackTimer = 0.0f;
+            }
+        } else if (playbackForwardButtonEnabled() && hoveredPlaybackForwardButton) {
+            int step = 0;
+            if (parsePlaybackStep(step)) {
+                setPlaybackStep(board, step);
+            }
+            stepPlayback(board, 1);
+        } else if (playbackAvailable && hoveredPlaybackReverseCheckbox) {
+            playbackReverse = !playbackReverse;
+        } else if (playbackAvailable && hoveredPlaybackSpeed) {
+            playbackSpeedIndex = speedIndexFromPoint(virtualMouse.x);
+            speedSliderDragging = true;
         } else if (hoveredOutputField > 0) {
             const std::string* outputText = outputForField(hoveredOutputField);
             float* outputScrollX = outputScrollForField(hoveredOutputField);
@@ -1012,6 +1217,10 @@ void GUI::handleInputs(Board& board) {
                 keepCaretVisible(activeRect, *clickedInput, *clickedCursor, fontSize, multiline, *activeScrollX, *activeScrollY);
             }
         }
+    }
+
+    if (speedSliderDragging && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
+        playbackSpeedIndex = speedIndexFromPoint(virtualMouse.x);
     }
 
     if (outputScrollbarDragField > 0 && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
